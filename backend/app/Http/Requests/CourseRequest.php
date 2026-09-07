@@ -123,7 +123,7 @@ class CourseRequest extends BaseRequest
                 ]),
             ],
 
-            'duration_days' => 'nullable|integer|min:1|max:60',
+            'duration_days' => 'nullable|integer',
 
             /*
             |--------------------------------------------------------------------------

@@ -17,7 +17,14 @@ class UserAppPermission extends Model
         'granted' => 'boolean',
     ];
 
-    /** Fixed set of valid permission keys — used for validation and seeding. */
+    /**
+     * Fixed set of valid permission keys — used for validation and seeding.
+     *
+     * Must stay in sync with `StaffPermissionKeys.all` in the Flutter app
+     * (lib/screens/teams/staff.dart). Unknown keys are dropped on save via
+     * `->only(self::KEYS)`, and User::getPermissionsMapAttribute() returns
+     * every key here, defaulting to false.
+     */
     public const KEYS = [
         'group_manage',
         'individual_chat_manage',
@@ -28,14 +35,11 @@ class UserAppPermission extends Model
         'student_manage',
         'teacher_payments',
         'staff_payments',
-        'announcement_manage',
-        'notification_manage',
-        'payment_manage',
         'teacher_payment_manage',
         'staff_payment_manage',
-
-
-
+        'payment_manage',
+        'announcement_manage',
+        'notification_manage',
     ];
 
     public function user(): BelongsTo

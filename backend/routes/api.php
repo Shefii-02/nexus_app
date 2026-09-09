@@ -56,6 +56,10 @@ Route::get('/ping', function () {
     ]);
 });
 
+// Public — mobile clients call this on launch to decide whether to show an
+// optional or forced update prompt (works even with an expired token).
+Route::get('/app-version', [\App\Http\Controllers\API\AppVersionController::class, 'check']);
+
 Route::post('/broadcasting/auth', function () {
     return Broadcast::auth(request());
 })->middleware('auth:api');

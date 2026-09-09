@@ -132,7 +132,10 @@ Route::middleware(['auth:api'])->group(function () {
 
 
     Route::post('/device/register', [UserController::class, 'RegisterDevice']);
+    Route::post('/device/notification-state', [UserController::class, 'updateNotificationState']);
     Route::post('/visitor/store', [UserController::class, 'visitorStore']);
+
+    Route::get('/notification-off-users', [\App\Http\Controllers\API\Admin\NotificationReachController::class, 'index']);
 
     // routes/api.php
     Route::prefix('app-notifications')->group(function () {

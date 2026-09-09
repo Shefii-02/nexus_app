@@ -4,6 +4,7 @@ namespace App\Services\Notification;
 use App\Models\UserPlatform;
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Log;
 
 class CallNotificationService
@@ -24,54 +25,62 @@ class CallNotificationService
     /**
      * Push an incoming-call notification to every active device
      * belonging to $userId. Handles iOS (VoIP) and Android (FCM) automatically.
+     *
+     * @return int[] user ids that were successfully reached on at least one device
      */
-    public function notifyUser(int $userId, array $callData): void
+    public function notifyUser(int $userId, array $callData): array
     {
-        $platforms = UserPlatform::where('user_id', $userId)
-            ->whereNull('deleted_at')
-            ->get();
-
-        foreach ($platforms as $platform) {
-            try {
-                if ($platform->platform === 'ios') {
-                    if ($platform->voip_token) {
-                        $this->sendVoip($platform->voip_token, $callData);
-                    }
-                } else {
-                    // android (or any other platform)
-                    if ($platform->fcm_token) {
-                        $this->sendFcm($platform->fcm_token, $callData);
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::error('CallNotificationService: failed for user '
-                    . $userId . ' platform ' . $platform->platform, [
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
+        return $this->deliver([$userId], $callData);
     }
 
     /**
      * Push to multiple users — used by BroadcastCallController.
+     *
+     * @return int[] user ids that were successfully reached on at least one device
      */
-    public function notifyUsers(array $userIds, array $callData): void
+    public function notifyUsers(array $userIds, array $callData): array
+    {
+        return $this->deliver($userIds, $callData);
+    }
+
+    /**
+     * Shared delivery loop. Returns the distinct user ids that received the push
+     * on at least one device. A device whose token is rejected by FCM as
+     * invalid/unregistered gets its `fcm_token` cleared so future sends skip it.
+     *
+     * @return int[]
+     */
+    private function deliver(array $userIds, array $callData): array
     {
         $platforms = UserPlatform::whereIn('user_id', $userIds)
             ->whereNull('deleted_at')
             ->get();
 
+        $reached = [];
+
         foreach ($platforms as $platform) {
             try {
                 if ($platform->platform === 'ios') {
                     if ($platform->voip_token) {
                         $this->sendVoip($platform->voip_token, $callData);
+                        $reached[$platform->user_id] = true;
                     }
                 } else {
+                    // android (or any other platform)
                     if ($platform->fcm_token) {
                         $this->sendFcm($platform->fcm_token, $callData);
+                        $reached[$platform->user_id] = true;
                     }
                 }
+            } catch (RequestException $e) {
+                if ($this->isInvalidTokenError($e)) {
+                    $platform->fcm_token = null;
+                    $platform->save();
+                }
+                Log::error('CallNotificationService: failed for user '
+                    . $platform->user_id . ' platform ' . $platform->platform, [
+                    'error' => $e->getMessage(),
+                ]);
             } catch (\Throwable $e) {
                 Log::error('CallNotificationService: failed for user '
                     . $platform->user_id . ' platform ' . $platform->platform, [
@@ -79,6 +88,29 @@ class CallNotificationService
                 ]);
             }
         }
+
+        return array_keys($reached);
+    }
+
+    /**
+     * True when FCM rejected the token as permanently unusable (matches the
+     * checks in FcmNotificationService).
+     */
+    private function isInvalidTokenError(RequestException $e): bool
+    {
+        $response = $e->getResponse();
+        if ($response === null) {
+            return false;
+        }
+
+        if ($response->getStatusCode() === 404) {
+            return true;
+        }
+
+        $body = json_decode((string) $response->getBody(), true);
+        $status = $body['error']['status'] ?? null;
+
+        return in_array($status, ['UNREGISTERED', 'NOT_FOUND', 'INVALID_ARGUMENT'], true);
     }
 
     // ─────────────────────────────────────────────────────────────────────

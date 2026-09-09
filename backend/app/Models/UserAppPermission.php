@@ -40,6 +40,7 @@ class UserAppPermission extends Model
         'payment_manage',
         'announcement_manage',
         'notification_manage',
+        'notification_off_users_view',
     ];
 
     public function user(): BelongsTo

@@ -33,8 +33,15 @@ class BroadcastCallController extends Controller
 
             $callable = array_values(array_diff($studentIds, $busy));
 
+            // Drop students we can't actually reach (notifications off / no token).
+            $unreachable = array_values(array_filter(
+                $callable,
+                fn ($id) => ! CallController::userReachable((int) $id)
+            ));
+            $callable = array_values(array_diff($callable, $unreachable));
+
             if (empty($callable)) {
-                return ['call' => null, 'busy' => $busy, 'called' => []];
+                return ['call' => null, 'busy' => $busy, 'called' => [], 'unreachable' => $unreachable];
             }
 
             $call = Call::create([
@@ -58,13 +65,25 @@ class BroadcastCallController extends Controller
                 ])->all()
             );
 
-            return ['call' => $call, 'busy' => $busy, 'called' => $callable];
+            return ['call' => $call, 'busy' => $busy, 'called' => $callable, 'unreachable' => $unreachable];
         });
 
+        $unreachable = $result['unreachable'] ?? [];
+
         if (!$result['call']) {
+            if (empty($result['busy']) && !empty($unreachable)) {
+                return response()->json([
+                    'status'                => 'failed',
+                    'message'               => "None of the selected students can be called — their incoming-call notification is turned off.",
+                    'unreachable_student_ids' => $unreachable,
+                ], 422);
+            }
+
             return response()->json([
                 'status'  => 'failed',
                 'message' => 'All selected students are currently on another call.',
+                'busy_student_ids'        => $result['busy'],
+                'unreachable_student_ids' => $unreachable,
             ], 409);
         }
 
@@ -81,13 +100,24 @@ class BroadcastCallController extends Controller
             'voice_msg'    => 'assets/sounds/teacher_waiting_for_you.mp3',
         ]);
 
+        $skipped = count($result['busy']) + count($unreachable);
+
+        $notes = [];
+        if (count($result['busy'])) {
+            $notes[] = count($result['busy']) . ' already on a call';
+        }
+        if (count($unreachable)) {
+            $notes[] = count($unreachable) . ' with notifications off';
+        }
+
         return response()->json([
-            'status'             => count($result['busy']) ? 'partial' : 'success',
-            'call_id'            => $result['call']->id,
-            'called_student_ids' => $result['called'],
-            'busy_student_ids'   => $result['busy'],
-            'message'            => count($result['busy'])
-                ? count($result['busy']) . ' student(s) were already on a call and were not rung.'
+            'status'                  => $skipped ? 'partial' : 'success',
+            'call_id'                 => $result['call']->id,
+            'called_student_ids'      => $result['called'],
+            'busy_student_ids'        => $result['busy'],
+            'unreachable_student_ids' => $unreachable,
+            'message'                 => $skipped
+                ? 'Calling ' . count($result['called']) . ' student(s). Skipped ' . implode(', ', $notes) . '.'
                 : 'Calling ' . count($result['called']) . ' student(s)…',
         ], 201);
     }

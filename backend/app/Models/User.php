@@ -157,4 +157,20 @@ class User extends Authenticatable implements JWTSubject
             ->mapWithKeys(fn($key) => [$key => in_array($key, $granted, true)])
             ->all();
     }
+
+    /**
+     * Server-side check for a single app-permission key. Admins always pass.
+     * Everyone else needs an explicitly granted row.
+     */
+    public function hasAppPermission(string $key): bool
+    {
+        if ($this->acc_type === 'admin') {
+            return true;
+        }
+
+        return $this->appPermissions()
+            ->where('permission_key', $key)
+            ->where('granted', true)
+            ->exists();
+    }
 }

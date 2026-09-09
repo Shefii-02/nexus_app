@@ -70,6 +70,11 @@ class UserController extends Controller
     {
         $user = $request->user();
 
+        // Older app builds don't send this field — default to enabled so their
+        // behaviour is unchanged. When notifications are off we also clear the
+        // push tokens so the FCM / call notification services naturally skip
+        // this user (they already `continue` on a null token).
+        $notificationsEnabled = $request->boolean('notifications_enabled', true);
 
         UserPlatform::updateOrCreate(
             [
@@ -77,8 +82,9 @@ class UserController extends Controller
                 'user_id' => $user->id
             ],
             [
-                'fcm_token' => $request->fcm_token,
-                'voip_token' => $request->voip_token,
+                'fcm_token' => $notificationsEnabled ? $request->fcm_token : null,
+                'voip_token' => $notificationsEnabled ? $request->voip_token : null,
+                'notifications_enabled' => $notificationsEnabled,
                 'platform' => $request->platform,
                 'ip_address' => $request->ip(),
                 'device_info' => $request->device_info,
@@ -99,6 +105,32 @@ class UserController extends Controller
         return response()->json([
             'status' => true,
             'message' => 'Device Registered'
+        ]);
+    }
+
+    /**
+     * Lightweight update of just the OS notification-permission state for the
+     * current user's device row. Called by the app on launch / resume so the
+     * "notification-off users" list stays accurate without a full device
+     * re-registration.
+     */
+    public function updateNotificationState(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $enabled = $request->boolean('enabled');
+
+        $values = ['notifications_enabled' => $enabled, 'status' => 'active'];
+
+        if (! $enabled) {
+            $values['fcm_token'] = null;
+            $values['voip_token'] = null;
+        }
+
+        UserPlatform::updateOrCreate(['user_id' => $user->id], $values);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Notification state updated',
         ]);
     }
 

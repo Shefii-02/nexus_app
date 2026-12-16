@@ -5,6 +5,7 @@ import Sidebar from './Sidebar'
 import Header from './Header'
 import { Link, useLocation } from 'react-router-dom'
 import { usePermission } from '../hooks/usePermission'
+import { useAutoRefreshPermissions, useRefreshPermissions } from '../hooks/useRefreshPermissions'
 import { navSections } from './navigation'
 import ThemeToggle from '../theme/ThemeToggle'
 import { useImpersonation } from '../modules/staff/useImpersonation'
@@ -17,6 +18,8 @@ const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
   const impersonation = useImpersonation()
   const { pathname } = useLocation()
   const { canOpen } = usePermission()
+  const permissions = useRefreshPermissions()
+  useAutoRefreshPermissions()
 
   return (
     <div className="min-h-screen flex bg-slate-50">
@@ -80,6 +83,15 @@ const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
 
           <div className="flex items-center gap-3">
           <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => permissions.refresh()}
+            disabled={permissions.busy}
+            title="Reload your role and permissions"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+          >
+            {permissions.busy ? 'Refreshing...' : '↻ Permissions'}
+          </button>
           <button
             onClick={() => dispatch(logout())}
             className="bg-black text-white px-4 py-2 rounded"

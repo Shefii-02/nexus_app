@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { roleService } from './roleService'
+import { useAppDispatch } from '../../store/hooks'
+import { fetchProfile } from '../auth/authSlice'
 
 export const useRoles = (params?: Record<string, unknown>) =>
   useQuery({
@@ -30,10 +32,16 @@ export const useCreateRole = () => {
 
 export const useUpdateRole = () => {
   const qc = useQueryClient()
+  const dispatch = useAppDispatch()
   return useMutation({
     mutationFn: ({ id, payload }: any) =>
       roleService.update(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['roles'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['roles'] })
+      qc.invalidateQueries({ queryKey: ['role'] })
+      // the signed-in user may hold this role: reload so menus match straight away
+      dispatch(fetchProfile())
+    },
   })
 }
 

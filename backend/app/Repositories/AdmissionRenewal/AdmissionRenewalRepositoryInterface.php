@@ -6,7 +6,7 @@ interface AdmissionRenewalRepositoryInterface
 {
     public function all(array $filters = []);
 
-    public function due();
+    public function due(array $filters = []);
 
     public function find(int $id);
 

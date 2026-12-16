@@ -88,11 +88,32 @@ class DashboardController extends Controller
     public function otpUsages(Request $request)
     {
         $request->validate([
-            'phone' => 'nullable|string',
+            'phone'  => 'nullable|string',
+            'from'   => 'nullable|date',
+            'to'     => 'nullable|date',
+            'status' => 'nullable|in:used,unused,expired,active',
+            'type'   => 'nullable|string',
+            'delivery' => 'nullable|in:pending,sent,delivered,read,failed,skipped,unknown',
         ]);
 
-        $otpList = OtpVerification::where('phone', 'like', '%' . $request->phone . '%')
+        $otpList = OtpVerification::query()
+            ->when($request->filled('phone'), fn ($q) => $q->where(function ($w) use ($request) {
+                $like = '%' . $request->phone . '%';
+                $w->where('phone', 'like', $like)->orWhere('email', 'like', $like);
+            }))
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->from))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->to))
+            ->when($request->delivery === 'unknown', fn ($q) => $q->whereNull('delivery_status'))
+            ->when($request->filled('delivery') && $request->delivery !== 'unknown', fn ($q) => $q->where('delivery_status', $request->delivery))
+            ->when($request->status === 'used', fn ($q) => $q->where('is_used', true))
+            ->when($request->status === 'unused', fn ($q) => $q->where('is_used', false))
+            // unused and past their expiry
+            ->when($request->status === 'expired', fn ($q) => $q->where('is_used', false)->where('expires_at', '<', now()))
+            // unused and still valid
+            ->when($request->status === 'active', fn ($q) => $q->where('is_used', false)->where('expires_at', '>=', now()))
             ->latest()
+            ->limit(5000)
             ->get();
 
         return response()->json([

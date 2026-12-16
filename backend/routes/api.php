@@ -65,6 +65,10 @@ Route::post('/broadcasting/auth', function () {
 })->middleware('auth:api');
 
 
+// WhatsApp delivery receipts (public: called by Meta)
+Route::get('whatsapp/webhook', [\App\Http\Controllers\API\WhatsAppWebhookController::class, 'verify']);
+Route::post('whatsapp/webhook', [\App\Http\Controllers\API\WhatsAppWebhookController::class, 'receive']);
+
 Route::post('send-otp', [AuthController::class, 'sendOtp']);
 Route::post('verify-otp', [AuthController::class, 'verifyOtp']);
 
@@ -407,6 +411,7 @@ Route::middleware(['auth:api'])->group(function () {
 
 
     Route::put('admissions/{id}/status', [AdmissionController::class, 'admissionStatus']);
+    Route::post('admissions/{id}/add-to-group', [AdmissionController::class, 'addToGroup']);
 
 
     Route::apiResource(
@@ -701,6 +706,12 @@ Route::middleware(['auth:api'])->group(function () {
         );
     });
 
+
+    // Report centre: one catalog + one generic endpoint for every report
+    Route::prefix('report-center')->group(function () {
+        Route::get('/', [\App\Http\Controllers\API\Admin\ReportCenterController::class, 'catalog']);
+        Route::get('/{key}', [\App\Http\Controllers\API\Admin\ReportCenterController::class, 'show']);
+    });
 
     Route::prefix('reports')->group(function () {
 

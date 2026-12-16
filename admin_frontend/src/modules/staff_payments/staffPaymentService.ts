@@ -7,6 +7,10 @@ export interface StaffPayment {
     id: number
     name: string
     email: string
+    phone?: string
+    avatar?: string | null
+    department?: string | null
+    designation?: string | null
   }
   salary_month: string
   total_classes: number
@@ -24,6 +28,9 @@ export interface StaffPayment {
   paid_at?: string
   created_by?: number
   released_by?: number
+  created_by_name?: string
+  released_by_name?: string
+  created_at?: string
 }
 
 export interface StaffPaymentFormPayload {
@@ -66,6 +73,9 @@ export const staffPaymentService = {
 
   update: (id: number, payload: StaffPaymentFormPayload) =>
     apiClient.put<StaffPayment>(`/staff-payments/${id}`, payload),
+
+  release: (id: number, payload: { payment_method: string; transaction_no?: string }) =>
+    apiClient.post(`/staff-payments/${id}/release`, payload),
 
   remove: (id: number) => apiClient.delete<void>(`/staff-payments/${id}`),
 }

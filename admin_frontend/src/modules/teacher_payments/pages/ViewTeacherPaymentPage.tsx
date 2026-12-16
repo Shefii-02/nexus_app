@@ -1,98 +1,64 @@
-import { formatDate } from '../../../utils/dateTime'
-import { useParams } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
-import PageHeader from '../../../components/PageHeader'
-import { useTeacherPayment } from '../teacherPaymentHooks'
-import Button from '../../../components/Button'
+import { useMemo } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import PaymentDetailLayout from '../../../components/payments/PaymentDetailLayout'
+import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
+import {
+  useDeleteTeacherPayment,
+  useReleaseTeacherPayment,
+  useTeacherPayment,
+  useTeacherPayments,
+} from '../teacherPaymentHooks'
+import { normTeacherPayment } from '../normalize'
 
 const ViewTeacherPaymentPage = () => {
   const { id } = useParams()
-  const { data } = useTeacherPayment(Number(id))
+  const paymentId = Number(id)
   const navigate = useNavigate()
 
-  if (!data) return null
+  const { data, isLoading } = useTeacherPayment(paymentId)
+  // every payment to this teacher, for the history table and totals
+  const { data: all } = useTeacherPayments({ teacher_id: data?.teacher_id, per_page: 500 }, !!data)
+  const remove = useDeleteTeacherPayment()
+  const release = useReleaseTeacherPayment()
+
+  const payment = useMemo(() => (data ? normTeacherPayment(data) : null), [data])
+  const history = useMemo(
+    () => (all?.data ?? []).map(normTeacherPayment).sort((a, b) => b.id - a.id),
+    [all]
+  )
+
+  if (isLoading) return <div className="p-6">Loading...</div>
+  if (!payment) return <div className="p-6">Payment not found</div>
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Teacher Payment Details"
-        actions={
-          <Button onClick={() => navigate('/teacher-payments')}>
-            Back Payments
-          </Button>
-        }
-      />
-
-      <div className="bg-white rounded-xl p-5 shadow space-y-3">
-        <div>
-          <span className="text-gray-500 text-sm">Teacher:</span>{' '}
-          <span className="font-medium">{data.teacher?.name ?? '-'}</span>
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Period:</span>{' '}
-          {data.period_start} — {data.period_end}
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Total Classes:</span>{' '}
-          {data.total_classes}
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Gross Amount:</span>{' '}
-          ₹{data.gross_amount?.toLocaleString()}
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Deduction:</span>{' '}
-          <span className="text-red-500">
-            -₹{data.deduction_amount?.toLocaleString()}
-          </span>
-          {data.deduction_reason && (
-            <span className="text-gray-400 text-xs ml-2">
-              ({data.deduction_reason})
-            </span>
-          )}
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Transfer Amount:</span>{' '}
-          <span className="text-green-600 font-medium">
-            ₹{data.amount?.toLocaleString()}
-          </span>
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Payment Method:</span>{' '}
-          {data.payment_method ?? '-'}
-        </div>
-        <div>
-          <span className="text-gray-500 text-sm">Transaction No:</span>{' '}
-          {data.transaction_no ?? '-'}
-        </div>
-        {data.payment_reference && (
-          <div>
-            <span className="text-gray-500 text-sm">Payment Reference:</span>{' '}
-            {data.payment_reference}
-          </div>
-        )}
-        <div>
-          <span className="text-gray-500 text-sm">Payment Date:</span>{' '}
-          {formatDate(data.payment_date)}
-        </div>
-        {data.remarks && (
-          <div>
-            <span className="text-gray-500 text-sm">Remarks:</span>{' '}
-            {data.remarks}
-          </div>
-        )}
-        <div>
-          <span className="text-gray-500 text-sm">Status:</span>{' '}
-          <span
-            className={`px-2 py-0.5 rounded-full text-xs font-medium ${data.status === 'released'
-                ? 'bg-green-100 text-green-700'
-                : 'bg-yellow-100 text-yellow-700'
-              }`}
-          >
-            {data.status}
-          </span>
-        </div>
-      </div>
-    </div>
+    <PaymentDetailLayout
+      title="Teacher Payment"
+      personLabel="Teacher"
+      payment={payment}
+      history={history.length ? history : [payment]}
+      releasing={release.isPending}
+      onBack={() => navigate('/teacher-payments')}
+      onEdit={() => navigate(`/teacher-payments/${paymentId}/edit`)}
+      onOpenPerson={payment.person.id ? () => navigate(`/teachers/${payment.person.id}`) : undefined}
+      onOpenPayment={(pid) => navigate(`/teacher-payments/${pid}/show`)}
+      onDelete={() =>
+        handleMutationWithToast({
+          action: () => remove.mutateAsync(paymentId),
+          loadingMessage: 'Deleting payment...',
+          successMessage: 'Payment deleted successfully',
+          redirect: '/teacher-payments',
+          navigate,
+        })
+      }
+      onRelease={(method, txn) =>
+        handleMutationWithToast({
+          action: () =>
+            release.mutateAsync({ id: paymentId, payment_method: method, transaction_no: txn || undefined }),
+          loadingMessage: 'Releasing payment...',
+          successMessage: 'Payment released',
+        })
+      }
+    />
   )
 }
 

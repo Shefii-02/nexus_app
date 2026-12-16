@@ -7,6 +7,8 @@ export interface TeacherPayment {
     id: number
     name: string
     email: string
+    phone?: string
+    avatar?: string | null
   }
   period_start: string
   period_end: string
@@ -24,6 +26,9 @@ export interface TeacherPayment {
   paid_at?: string
   created_by?: number
   released_by?: number
+  created_by_name?: string
+  released_by_name?: string
+  created_at?: string
 }
 
 export interface TeacherPaymentFormPayload {
@@ -66,6 +71,9 @@ export const teacherPaymentService = {
 
   update: (id: number, payload: TeacherPaymentFormPayload) =>
     apiClient.put<TeacherPayment>(`/teacher-payments/${id}`, payload),
+
+  release: (id: number, payload?: { payment_method?: string; transaction_no?: string }) =>
+    apiClient.patch(`/teacher-payments/${id}/release`, payload),
 
   remove: (id: number) => apiClient.delete<void>(`/teacher-payments/${id}`),
 }

@@ -20,9 +20,9 @@ class AdmissionRenewalService
         return $this->repository->all($filters);
     }
 
-    public function due()
+    public function due(array $filters = [])
     {
-        return $this->repository->due();
+        return $this->repository->due($filters);
     }
 
     public function find(int $id)

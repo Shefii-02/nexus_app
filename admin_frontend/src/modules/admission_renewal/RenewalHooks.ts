@@ -1,54 +1,33 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
-import { RenewalService } from './RenewalService'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { RenewalService, type Renewal } from './RenewalService'
 
-
-export const useAdmissions = (
-  params?: any
-) =>
-  useQuery({
-    queryKey: [
-      'admissions',
-      params,
-    ],
-
-    queryFn: () =>
-      RenewalService
-        .getAll(params)
-        .then(
-          (res) => res.data
-        ),
-  })
-
+// both lists are loaded in one go; search, cards and paging happen in the page
+const ALL = { per_page: 2000 }
 
 export const useRenewalDueList = () =>
-  useQuery({
+  useQuery<Renewal[]>({
     queryKey: ['renewal-due'],
-    queryFn: () =>
-      RenewalService.renewalDue().then((r) => r.data),
+    queryFn: () => RenewalService.renewalDue(ALL).then((r) => r.data.data ?? []),
   })
 
 export const useRenewalHistory = () =>
-  useQuery({
+  useQuery<Renewal[]>({
     queryKey: ['renewal-history'],
-    queryFn: () =>
-      RenewalService.renewalHistory().then((r) => r.data),
+    queryFn: () => RenewalService.renewalHistory(ALL).then((r) => r.data.data ?? []),
   })
 
-export const useRenewalPayment = () => {
+export const useMarkRenewalPaid = () => {
   const qc = useQueryClient()
 
   return useMutation({
-    mutationFn: (payload: any) =>
-      RenewalService.payRenewal(payload),
+    mutationFn: ({ id, method }: { id: number; method: string }) =>
+      RenewalService.markPaid(id, method).then((r) => r.data),
 
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['renewal-due'] })
       qc.invalidateQueries({ queryKey: ['renewal-history'] })
       qc.invalidateQueries({ queryKey: ['admissions'] })
+      qc.invalidateQueries({ queryKey: ['admission'] })
     },
   })
 }

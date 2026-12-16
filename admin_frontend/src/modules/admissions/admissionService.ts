@@ -24,6 +24,12 @@ export const admissionService = {
       data
     ),
 
+  addToGroup: (id: number) =>
+    apiClient.post(`/admissions/${id}/add-to-group`),
+
+  updateStatus: (id: number, status: string) =>
+    apiClient.put(`/admissions/${id}/status`, { status }),
+
   remove: (id: number) =>
     apiClient.delete(
       `/admissions/${id}`

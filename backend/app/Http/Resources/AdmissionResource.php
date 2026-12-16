@@ -26,6 +26,12 @@ class AdmissionResource extends JsonResource
                 ]
             ),
 
+            'student_admissions_count' => isset($this->student_admissions_count) ? (int) $this->student_admissions_count : null,
+
+            // course chat group: does it exist, and has this student joined it
+            'group_id' => $this->groupState()['group_id'],
+            'in_group' => $this->groupState()['in_group'],
+
             'student_name' => $this->student?->name,
             'course_name' => $this->course?->name,
 
@@ -90,11 +96,38 @@ class AdmissionResource extends JsonResource
 
             'status' => $this->status,
 
+            'notes' => $this->notes,
+
             'created_by' => $this->created_by,
 
             'created_at' => $this->created_at,
 
             'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /** uses the list query's columns when present, otherwise looks it up (single admission) */
+    private function groupState(): array
+    {
+        if (array_key_exists('in_group', $this->resource->getAttributes())) {
+            return [
+                'group_id' => $this->group_id ? (int) $this->group_id : null,
+                'in_group' => (bool) $this->in_group,
+            ];
+        }
+
+        $group = \App\Models\Conversation::where('type', 'group')
+            ->where('module_id', $this->course_id)
+            ->first();
+
+        return [
+            'group_id' => $group?->id,
+            'in_group' => $group
+                ? \App\Models\ConversationParticipant::where('conversation_id', $group->id)
+                    ->where('user_id', $this->student_id)
+                    ->where('status', 'active')
+                    ->exists()
+                : false,
         ];
     }
 }

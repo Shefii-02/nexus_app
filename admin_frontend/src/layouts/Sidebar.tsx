@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
 
 type NavChild = {
   label: string
@@ -26,9 +27,14 @@ interface Props {
 
 const Sidebar = ({ sections, user, onNavigate }: Props) => {
   const location = useLocation()
-  const [openGroup, setOpenGroup] = useState<string | null>(null)
-
   const isActive = (path: string) => location.pathname === path
+
+  // the group that holds the current page starts open; others start collapsed
+  const activeGroup =
+    sections
+      .flatMap((s) => s.items)
+      .find((i) => isGroup(i) && i.children.some((c) => c.path === location.pathname))?.label ?? null
+  const [openGroup, setOpenGroup] = useState<string | null>(activeGroup)
 
   return (
     <nav className="space-y-6">
@@ -43,27 +49,36 @@ const Sidebar = ({ sections, user, onNavigate }: Props) => {
               .filter((item) => item.label !== 'Staff' || user?.acc_type === 'admin')
               .map((item) =>
                 isGroup(item) ? (
-                  <div key={item.label} className="border-b pb-2">
+                  <div key={item.label}>
                     <button
                       onClick={() =>
                         setOpenGroup(openGroup === item.label ? null : item.label)
                       }
-                      className="w-full text-left px-3 py-2 text-sm font-medium text-slate-800"
+                      aria-expanded={openGroup === item.label}
+                      className={`flex w-full items-center justify-between rounded-lg px-4 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 ${
+                        openGroup === item.label ? 'bg-slate-100' : ''
+                      }`}
                     >
                       {item.label}
+                      <ChevronDown
+                        size={16}
+                        className={`text-slate-500 transition-transform duration-200 ${
+                          openGroup === item.label ? 'rotate-180' : ''
+                        }`}
+                      />
                     </button>
 
                     {openGroup === item.label && (
-                      <div className="ml-2 space-y-1">
+                      <div className="mt-1 space-y-1 rounded-lg bg-gray-100 p-1">
                         {item.children.map((sub) => (
                           <Link
                             key={sub.path}
                             to={sub.path}
                             onClick={onNavigate}
-                            className={`block px-3 py-2 rounded-lg text-sm ${
+                            className={`block rounded-md px-3 py-2 text-sm ${
                               isActive(sub.path)
-                                ? 'bg-black text-white'
-                                : 'text-slate-700 hover:bg-slate-100'
+                                ? 'bg-gray-300 font-medium text-slate-900'
+                                : 'text-slate-600 hover:bg-gray-200'
                             }`}
                           >
                             {sub.label}

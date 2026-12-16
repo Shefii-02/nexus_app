@@ -120,3 +120,28 @@ export const useDeleteAdmission =
       },
     })
   }
+
+export const useAddToGroup = () => {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: number) => admissionService.addToGroup(id).then((res) => res.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admissions'] })
+      qc.invalidateQueries({ queryKey: ['admission'] })
+    },
+  })
+}
+
+export const useUpdateAdmissionStatus = () => {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) =>
+      admissionService.updateStatus(id, status).then((res) => res.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admissions'] })
+      qc.invalidateQueries({ queryKey: ['admission'] })
+    },
+  })
+}

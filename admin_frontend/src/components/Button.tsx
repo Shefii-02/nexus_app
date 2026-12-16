@@ -6,6 +6,8 @@ interface ButtonProps {
   type?: 'button' | 'submit'
   variant?: Variant
   loading?: boolean
+  disabled?: boolean
+  size?: 'sm' | 'md'
   className?: string
 }
 
@@ -15,9 +17,11 @@ const Button = ({
   type = 'button',
   variant = 'primary',
   loading = false,
+  disabled = false,
+  size = 'md',
   className = '',
 }: ButtonProps) => {
-  const base = 'px-4 py-2 rounded-xl text-sm font-medium transition'
+  const base = `${size === 'sm' ? 'px-3 py-1' : 'px-4 py-2'} rounded-xl text-sm font-medium transition disabled:opacity-50`
 
   const styles = {
     primary: 'bg-black text-white hover:bg-gray-800',
@@ -30,7 +34,7 @@ const Button = ({
     <button
       type={type}
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
       className={`${base} ${styles[variant]} ${className}`}
     >
       {loading ? 'Please wait...' : children}

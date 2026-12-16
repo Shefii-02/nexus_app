@@ -19,15 +19,18 @@ class NotificationController extends Controller
         private NotificationService $notificationService
     ) {}
 
-    public function index(): JsonResponse
+    public function index(\Illuminate\Http\Request $request): JsonResponse
     {
+        // no page/per_page keeps the old behaviour (first 15) for existing clients
+        $notifications = $this->notificationService->listByUser(
+            auth()->id(),
+            max(1, (int) $request->query('page', 1)),
+            min(5000, max(1, (int) $request->query('per_page', 15))),
+            $request->only(['type', 'priority'])
+        );
+
         return $this->successResponse(
-            NotificationResource::collection(
-                $this->notificationService
-                    ->listByUser(
-                        auth()->id()
-                    )
-            ),
+            NotificationResource::collection($notifications),
             'Notifications retrieved successfully'
         );
     }

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { staffPaymentService, type StaffPaymentFormPayload } from './staffPaymentService'
 
-export const useStaffPayments = (params?: any) =>
+export const useStaffPayments = (params?: any, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ['staff-payments', params],
     queryFn: () =>
       staffPaymentService.getAll(params).then((res) => res.data),
@@ -51,6 +52,20 @@ export const useDeleteStaffPayment = () => {
 
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['staff-payments'] })
+    },
+  })
+}
+
+export const useReleaseStaffPayment = () => {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: number; payment_method: string; transaction_no?: string }) =>
+      staffPaymentService.release(id, payload).then((r) => r.data),
+
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['staff-payments'] })
+      qc.invalidateQueries({ queryKey: ['staff-payment'] })
     },
   })
 }

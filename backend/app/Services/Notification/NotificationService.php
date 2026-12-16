@@ -124,11 +124,17 @@ class NotificationService extends BaseService
     }
 
     public function listByUser(
-        int $userId
+        int $userId,
+        int $page = 1,
+        int $perPage = 15,
+        array $filters = []
     ) {
         return $this->repository
             ->listByUser(
-                $userId
+                $userId,
+                $page,
+                $perPage,
+                $filters
             );
     }
 

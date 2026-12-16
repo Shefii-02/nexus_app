@@ -11,12 +11,14 @@ class TeacherPaymentRepository
     public function paginate(array $filters = []): LengthAwarePaginator
     {
         return TeacherPayment::query()
-            ->with('teacher')
+            ->with(['teacher', 'createdBy', 'releasedBy'])
             ->when(
                 !empty($filters['search']),
                 fn($q) => $q->whereHas(
                     'teacher',
                     fn($q) => $q->where('name', 'like', "%{$filters['search']}%")
+                        ->orWhere('email', 'like', "%{$filters['search']}%")
+                        ->orWhere('phone', 'like', "%{$filters['search']}%")
                 )
             )
             ->when(
@@ -33,7 +35,7 @@ class TeacherPaymentRepository
 
     public function findOrFail(int $id): TeacherPayment
     {
-        return TeacherPayment::with('teacher')->findOrFail($id);
+        return TeacherPayment::with(['teacher', 'createdBy', 'releasedBy'])->findOrFail($id);
     }
 
     public function create(TeacherPaymentDTO $dto, int $createdBy): TeacherPayment

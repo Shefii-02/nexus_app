@@ -16,11 +16,42 @@ class AdmissionRepository implements AdmissionRepositoryInterface
     public function all(array $filters = [])
     {
         return Admission::query()
+            ->select('admissions.*')
+            // how many admissions this student has in total
+            ->selectSub(
+                Admission::query()
+                    ->from('admissions as a2')
+                    ->selectRaw('count(*)')
+                    ->whereColumn('a2.student_id', 'admissions.student_id')
+                    ->whereNull('a2.deleted_at'),
+                'student_admissions_count'
+            )
+            // the course chat group (conversation) and whether this student is in it
+            ->selectSub(
+                \App\Models\Conversation::query()
+                    ->select('id')
+                    ->where('type', 'group')
+                    ->whereColumn('module_id', 'admissions.course_id')
+                    ->whereNull('deleted_at')
+                    ->limit(1),
+                'group_id'
+            )
+            ->selectRaw("EXISTS (
+                SELECT 1 FROM conversation_participants cp
+                JOIN conversations c ON c.id = cp.conversation_id
+                WHERE c.type = 'group' AND c.module_id = admissions.course_id AND c.deleted_at IS NULL
+                  AND cp.user_id = admissions.student_id AND cp.status = 'active' AND cp.deleted_at IS NULL
+            ) as in_group")
             ->with($this->defaultRelations)
             ->when(!empty($filters['search']), function ($q) use ($filters) {
-                $q->whereHas('student', fn($s) =>
-                    $s->where('name', 'like', "%{$filters['search']}%")
-                );
+                $q->where(function ($w) use ($filters) {
+                    $like = "%{$filters['search']}%";
+                    $w->whereHas('student', fn ($s) => $s->where('name', 'like', $like)
+                            ->orWhere('phone', 'like', $like)
+                            ->orWhere('email', 'like', $like))
+                        ->orWhereHas('course', fn ($c) => $c->where('name', 'like', $like)
+                            ->orWhere('code', 'like', $like));
+                });
             })
             ->latest()
             ->paginate($filters['per_page'] ?? 15);

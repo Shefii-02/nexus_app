@@ -371,4 +371,52 @@ export const navSections: NavSection[] = [
     ],
   },
 
+  {
+    title: 'Reports',
+    items: [
+      { label: 'All Reports', path: '/reports' },
+      {
+        label: 'Finance Reports',
+        children: [
+          { label: 'Revenue', path: '/reports/revenue' },
+          { label: 'Profit & Loss', path: '/reports/profit-loss' },
+          { label: 'Yearly Revenue', path: '/reports/yearly-revenue' },
+          { label: 'Course Revenue', path: '/reports/course-revenue' },
+          { label: 'Fee Collections', path: '/reports/collections' },
+          { label: 'Teacher Payments', path: '/reports/teacher-payments' },
+          { label: 'Staff Salary', path: '/reports/staff-salary' },
+          { label: 'Pending Payouts', path: '/reports/pending-payouts' },
+          { label: 'Coupon Usage', path: '/reports/coupon-usage' },
+        ],
+      },
+      {
+        label: 'Admission Reports',
+        children: [
+          { label: 'Admissions', path: '/reports/admissions' },
+          { label: 'Expiring Admissions', path: '/reports/expiring-admissions' },
+          { label: 'Renewals', path: '/reports/renewals' },
+          { label: 'Outstanding Renewals', path: '/reports/outstanding-renewals' },
+        ],
+      },
+      {
+        label: 'Attendance Reports',
+        children: [
+          { label: 'Student Attendance', path: '/reports/student-attendance' },
+          { label: 'Low Attendance', path: '/reports/low-attendance' },
+          { label: 'Teacher Attendance', path: '/reports/teacher-attendance' },
+          { label: 'Staff Attendance', path: '/reports/staff-attendance' },
+          { label: 'Daily Absentees', path: '/reports/daily-absentees' },
+        ],
+      },
+      {
+        label: 'Academic Reports',
+        children: [
+          { label: 'Classes', path: '/reports/class-report' },
+          { label: 'Teacher Workload', path: '/reports/teacher-workload' },
+          { label: 'New Registrations', path: '/reports/registrations' },
+        ],
+      },
+    ],
+  },
+
 ]

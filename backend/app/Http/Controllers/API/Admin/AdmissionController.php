@@ -332,6 +332,53 @@ class AdmissionController extends Controller
         }
     }
 
+    /**
+     * Add the admission's student to the course chat group
+     * (creates the group first if the course doesn't have one yet).
+     */
+    public function addToGroup(Request $request, int $id): JsonResponse
+    {
+        if (!in_array($request->user()->acc_type, ['admin', 'staff'])) {
+            return $this->errorResponse('Not authorized', [], 403);
+        }
+
+        $admission = Admission::with('course')->find($id);
+
+        if (!$admission) {
+            return $this->errorResponse('Admission not found', [], 404);
+        }
+
+        $group = Conversation::where('type', 'group')
+            ->where('module_id', $admission->course_id)
+            ->first();
+
+        if (!$group) {
+            $group = Conversation::create([
+                'type'             => 'group',
+                'module_id'        => $admission->course_id,
+                'title'            => ($admission->course?->name ?? 'Course') . ' Group',
+                'status'           => 'active',
+                'created_by'       => $request->user()->id,
+                'reply_permission' => 'all',
+            ]);
+        }
+
+        $participant = ConversationParticipant::firstOrCreate(
+            ['conversation_id' => $group->id, 'user_id' => $admission->student_id],
+            ['status' => 'active']
+        );
+
+        // re-activate a student who had left or been removed
+        if ($participant->status !== 'active') {
+            $participant->update(['status' => 'active', 'left_at' => null]);
+        }
+
+        return $this->successResponse(
+            ['group_id' => $group->id, 'in_group' => true],
+            'Student added to group'
+        );
+    }
+
     public function admissionStatus(Request $request, int $id)
     {
         try {

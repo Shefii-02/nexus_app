@@ -73,7 +73,31 @@ class OtpService
             return ['success' => true, 'message' => 'OTP sent successfully'];
         }
 
-        return DB::transaction(function () use ($phone, $deviceId) {
+        $failure = null;
+
+        try {
+            return $this->createAndSend($phone, $deviceId, $failure);
+        } catch (\RuntimeException $e) {
+            // the transaction was rolled back, so keep a record of the failed attempt
+            // (already marked used, so it can never be verified)
+            OtpVerification::create([
+                'phone'           => $phone,
+                'otp_code'        => '----',
+                'device_id'       => $deviceId,
+                'type'            => 'phone',
+                'is_used'         => true,
+                'expires_at'      => now(),
+                'delivery_status' => 'failed',
+                'delivery_error'  => $failure ?? $e->getMessage(),
+            ]);
+
+            throw $e;
+        }
+    }
+
+    private function createAndSend(string $phone, string $deviceId, ?string &$failure): array
+    {
+        return DB::transaction(function () use ($phone, $deviceId, &$failure) {
             // Lock any existing rows for this phone so a concurrent request
             // has to wait here instead of racing past this check.
             $existing = OtpVerification::where('phone', $phone)
@@ -102,12 +126,27 @@ class OtpService
                 ]);
             }
 
+            $record = OtpVerification::where('phone', $phone)->where('otp_code', $otp)->where('is_used', false)->latest()->first();
+
             if (config('services.otp_service')) {
-                $sent = $this->sendWhatsAppOtp($phone, $otp);
-                if (!$sent) {
+                $result = $this->sendWhatsAppOtp($phone, $otp);
+                if (!$result['ok']) {
+                    $failure = $result['error'];
                     // Roll back the transaction so no orphan OTP row is left behind
                     throw new \RuntimeException('Failed to send OTP via WhatsApp');
                 }
+
+                // accepted by WhatsApp; "delivered" arrives later through the webhook
+                $record?->update([
+                    'delivery_status'     => 'sent',
+                    'whatsapp_message_id' => $result['id'],
+                    'sent_at'             => now(),
+                    'delivered_at'        => null,
+                    'read_at'             => null,
+                    'delivery_error'      => null,
+                ]);
+            } else {
+                $record?->update(['delivery_status' => 'skipped', 'sent_at' => null]);
             }
 
             return ['success' => true, 'message' => 'OTP sent successfully'];
@@ -153,7 +192,8 @@ class OtpService
 
     // ─── Send WhatsApp Message ───────────────────────────────────────────────
 
-    private function sendWhatsAppOtp(string $phone, string $otp): bool
+    /** @return array{ok: bool, id: ?string, error: ?string} */
+    private function sendWhatsAppOtp(string $phone, string $otp): array
     {
         try {
             $response = Http::withToken($this->token)
@@ -184,14 +224,17 @@ class OtpService
                 ]);
 
             if (!$response->successful()) {
-                Log::error('WhatsApp OTP Error', $response->json());
-                return false;
+                Log::error('WhatsApp OTP Error', $response->json() ?? []);
+                $error = $response->json('error.message') ?? ('HTTP ' . $response->status());
+
+                return ['ok' => false, 'id' => null, 'error' => $error];
             }
 
-            return true;
+            return ['ok' => true, 'id' => $response->json('messages.0.id'), 'error' => null];
         } catch (\Exception $e) {
             Log::error('WhatsApp OTP Exception: ' . $e->getMessage());
-            return false;
+
+            return ['ok' => false, 'id' => null, 'error' => $e->getMessage()];
         }
     }
 }

@@ -8,12 +8,16 @@ class OtpVerification extends Model
 {
 
     protected $fillable = [
-       'email' , 'phone', 'otp_code', 'type', 'device_id', 'is_used', 'expires_at','verified_at'
+       'email' , 'phone', 'otp_code', 'type', 'device_id', 'is_used', 'expires_at','verified_at',
+       'delivery_status', 'whatsapp_message_id', 'sent_at', 'delivered_at', 'read_at', 'delivery_error',
     ];
 
     protected $casts = [
         'expires_at' => 'datetime',
         'verified_at' => 'datetime',
+        'sent_at'      => 'datetime',
+        'delivered_at' => 'datetime',
+        'read_at'      => 'datetime',
         'is_used'    => 'boolean',
     ];
 

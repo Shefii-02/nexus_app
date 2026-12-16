@@ -1,41 +1,58 @@
-import { AlertCircle, Clock } from 'lucide-react'
-
-interface RenewalRow {
-  admission_id: number
-  student_name: string
-  course_name: string
-  course_fee: number
-  expiry_date: string
-  is_expired: boolean
-  // history-only fields
-  months?: number
-  final_amount?: number
-  payment_method?: string
-  renewed_from?: string
-  renewed_until?: string
-}
+import { AlertCircle, CheckCircle2, Clock } from 'lucide-react'
+import { formatDate, formatDateTime } from '../../../utils/dateTime'
+import type { Renewal } from '../RenewalService'
 
 interface Props {
-  data: RenewalRow[]
+  data: Renewal[]
   loading: boolean
-  hidePayButton?: boolean
-  onPay?: (row: RenewalRow) => void
+  /** history shows what was paid; due shows what is owed with a Renew action */
+  mode: 'due' | 'history'
+  onPay?: (row: Renewal) => void
+  onOpen?: (row: Renewal) => void
 }
 
-const RenewalTable = ({
-  data,
-  loading,
-  hidePayButton = false,
-  onPay,
-}: Props) => {
+const money = (n: number | string | null | undefined) => `₹${Number(n ?? 0).toLocaleString('en-IN')}`
+
+const expiryNote = (r: Renewal) => {
+  const d = r.days_to_expiry
+  if (d == null) return ''
+  if (d < 0) return `Expired ${Math.abs(d)} day${Math.abs(d) === 1 ? '' : 's'} ago`
+  if (d === 0) return 'Expires today'
+  return `${d} day${d === 1 ? '' : 's'} left`
+}
+
+const StatusBadge = ({ row }: { row: Renewal }) => {
+  if (row.status === 'paid')
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700">
+        <CheckCircle2 className="h-3 w-3" /> Paid
+      </span>
+    )
+  if (row.status === 'pending' && row.is_overdue)
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-600">
+        <AlertCircle className="h-3 w-3" /> Overdue
+      </span>
+    )
+  if (row.status === 'pending')
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-600">
+        <Clock className="h-3 w-3" /> Due soon
+      </span>
+    )
+  return (
+    <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium capitalize text-gray-700">
+      {row.status}
+    </span>
+  )
+}
+
+const RenewalTable = ({ data, loading, mode, onPay, onOpen }: Props) => {
   if (loading) {
     return (
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <div
-            key={i}
-            className="h-16 bg-gray-100 rounded-xl animate-pulse"
-          />
+          <div key={i} className="h-16 animate-pulse rounded-xl bg-gray-100" />
         ))}
       </div>
     )
@@ -43,102 +60,96 @@ const RenewalTable = ({
 
   if (!data.length) {
     return (
-      <div className="text-center py-16 text-gray-400">
-        <Clock className="mx-auto mb-2 w-8 h-8" />
-        <p>No records found</p>
+      <div className="py-16 text-center text-gray-400">
+        <Clock className="mx-auto mb-2 h-8 w-8" />
+        <p>No renewals found</p>
       </div>
     )
   }
 
+  const history = mode === 'history'
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200">
+    <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
       <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
+        <thead className="bg-gray-50 text-xs uppercase text-gray-500">
           <tr>
             <th className="px-4 py-3 text-left">Student</th>
             <th className="px-4 py-3 text-left">Course</th>
-            {hidePayButton ? (
-              <>
-                <th className="px-4 py-3 text-left">Months</th>
-                <th className="px-4 py-3 text-left">Renewed From</th>
-                <th className="px-4 py-3 text-left">Renewed Until</th>
-                <th className="px-4 py-3 text-left">Method</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-              </>
-            ) : (
-              <>
-                <th className="px-4 py-3 text-left">Fee / Month</th>
-                <th className="px-4 py-3 text-left">Expiry</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </>
-            )}
+            <th className="px-4 py-3 text-left">{history ? 'Renewal period' : 'Current expiry'}</th>
+            {!history && <th className="px-4 py-3 text-left">Renews to</th>}
+            <th className="px-4 py-3 text-left">Status</th>
+            {history && <th className="px-4 py-3 text-left">Paid on</th>}
+            <th className="px-4 py-3 text-right">Amount</th>
+            {!history && <th className="px-4 py-3 text-right">Action</th>}
           </tr>
         </thead>
+
         <tbody className="divide-y divide-gray-100">
-          {data.map((row, i) => (
-            <tr key={i} className="hover:bg-gray-50 transition-colors">
-              <td className="px-4 py-3 font-medium text-gray-900">
-                {row.student_name}
-              </td>
-              <td className="px-4 py-3 text-gray-600">
-                {row.course_name}
+          {data.map((row) => (
+            <tr
+              key={row.id}
+              className={`transition-colors hover:bg-gray-50 ${onOpen ? 'cursor-pointer' : ''}`}
+              onClick={() => onOpen?.(row)}
+            >
+              <td className="px-4 py-3">
+                <div className="font-medium text-gray-900">{row.student_detail?.name ?? row.student ?? '—'}</div>
+                <div className="text-xs text-gray-500">{row.student_detail?.phone ?? ''}</div>
               </td>
 
-              {hidePayButton ? (
-                <>
-                  <td className="px-4 py-3 text-gray-600">
-                    {row.months} month(s)
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">
-                    {/* {row.renewed_from
-                      ? format(new Date(row.renewed_from), 'dd MMM yyyy')
-                      : '—'} */}
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">
-                    {/* {row.renewed_until
-                      ? format(new Date(row.renewed_until), 'dd MMM yyyy')
-                      : '—'} */}
-                  </td>
-                  <td className="px-4 py-3 capitalize text-gray-600">
-                    {row.payment_method || '—'}
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold text-gray-900">
-                    ₹{row.final_amount?.toLocaleString()}
-                  </td>
-                </>
-              ) : (
-                <>
-                  <td className="px-4 py-3 text-gray-600">
-                    ₹{Number(row.course_fee).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">
-                    {/* {row.expiry_date
-                      ? format(new Date(row.expiry_date), 'dd MMM yyyy')
-                      : '—'} */}
-                  </td>
-                  <td className="px-4 py-3">
-                    {row.is_expired ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-600">
-                        <AlertCircle className="w-3 h-3" />
-                        Expired
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-600">
-                        <Clock className="w-3 h-3" />
-                        Due Soon
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={() => onPay?.(row)}
-                      className="px-3 py-1.5 bg-black text-white text-xs rounded-lg hover:bg-gray-800 transition-colors"
-                    >
-                      Renew
-                    </button>
-                  </td>
-                </>
+              <td className="px-4 py-3 text-gray-600">
+                <div>{row.course_detail?.name ?? row.course ?? '—'}</div>
+                {row.course_detail?.fee_type && (
+                  <div className="text-xs capitalize text-gray-400">{row.course_detail.fee_type}</div>
+                )}
+              </td>
+
+              <td className="px-4 py-3 text-gray-600">
+                {history ? (
+                  <>
+                    {formatDate(row.renewal_from)} → {formatDate(row.renewal_to)}
+                  </>
+                ) : (
+                  <>
+                    {formatDate(row.current_expiry_date)}
+                    <div className={`text-xs ${row.is_overdue ? 'text-red-600' : 'text-amber-600'}`}>
+                      {expiryNote(row)}
+                    </div>
+                  </>
+                )}
+              </td>
+
+              {!history && <td className="px-4 py-3 text-gray-600">{formatDate(row.renewal_to)}</td>}
+
+              <td className="px-4 py-3">
+                <StatusBadge row={row} />
+              </td>
+
+              {history && (
+                <td className="px-4 py-3 text-gray-600">{row.paid_at ? formatDateTime(row.paid_at) : '—'}</td>
+              )}
+
+              <td className="px-4 py-3 text-right">
+                <div className="font-semibold text-gray-900">{money(row.final_amount)}</div>
+                {Number(row.discount_amount) > 0 && (
+                  <div className="text-xs text-gray-400">
+                    {money(row.amount)} − {money(row.discount_amount)}
+                  </div>
+                )}
+              </td>
+
+              {!history && (
+                <td className="px-4 py-3 text-right">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onPay?.(row)
+                    }}
+                    className="rounded-lg bg-black px-3 py-1.5 text-xs text-white transition-colors hover:bg-gray-800"
+                  >
+                    Mark paid
+                  </button>
+                </td>
               )}
             </tr>
           ))}

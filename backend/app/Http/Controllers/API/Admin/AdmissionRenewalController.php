@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdmissionRenewalRequest;
 use App\Http\Resources\AdmissionRenewalResource;
 use App\Services\AdmissionRenewal\AdmissionRenewalService;
+use Illuminate\Http\Request;
 
 class AdmissionRenewalController extends Controller
 {
@@ -17,20 +18,20 @@ class AdmissionRenewalController extends Controller
         private AdmissionRenewalService $service
     ) {}
 
-    public function due()
+    public function due(Request $request)
     {
-        return $this->successResponse(
+        return $this->paginatedResponse(
             AdmissionRenewalResource::collection(
-                $this->service->due()
+                $this->service->due($request->query())
             )
         );
     }
 
-    public function index()
+    public function index(Request $request)
     {
         return $this->paginatedResponse(
             AdmissionRenewalResource::collection(
-                $this->service->all()
+                $this->service->all($request->query())
             )
         );
     }
@@ -58,10 +59,12 @@ class AdmissionRenewalController extends Controller
         );
     }
 
-    public function markPaid($id)
+    public function markPaid(Request $request, $id)
     {
+        $request->validate(['payment_method' => 'nullable|string|in:cash,upi,card,bank_transfer,cheque,online']);
+
         return $this->successResponse(
-            $this->service->markAsPaid($id),
+            $this->service->markAsPaid($id, $request->input('payment_method', 'cash')),
             'Renewal paid successfully'
         );
     }

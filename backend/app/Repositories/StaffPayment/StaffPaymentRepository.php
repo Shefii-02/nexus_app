@@ -13,8 +13,9 @@ implements StaffPaymentRepositoryInterface
 
         $query = StaffPayment::query()
             ->with([
-                'staff',
-                'releaser'
+                'staff.staff',
+                'releaser',
+                'createdBy'
             ]);
 
         if (
@@ -29,9 +30,11 @@ implements StaffPaymentRepositoryInterface
         if (
             !empty($filters['month'])
         ) {
+            // salary_month is stored as a date; the filter is YYYY-MM
             $query->where(
-                'month',
-                $filters['month']
+                'salary_month',
+                'like',
+                $filters['month'] . '%'
             );
         }
 
@@ -42,6 +45,13 @@ implements StaffPaymentRepositoryInterface
                 'status',
                 $filters['status']
             );
+        }
+
+        if (!empty($filters['search'])) {
+            $like = '%' . $filters['search'] . '%';
+            $query->whereHas('staff', fn ($s) => $s->where('name', 'like', $like)
+                ->orWhere('email', 'like', $like)
+                ->orWhere('phone', 'like', $like));
         }
 
         return $query
@@ -98,8 +108,9 @@ implements StaffPaymentRepositoryInterface
         return StaffPayment::query()
 
             ->with([
-                'staff',
-                'releaser'
+                'staff.staff',
+                'releaser',
+                'createdBy'
             ])
 
             ->findOrFail(

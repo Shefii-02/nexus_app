@@ -45,7 +45,9 @@ export interface TeacherPaymentFormPayload {
 
 export interface TeacherPaymentListResponse {
   data: TeacherPayment[]
+  pagination?: { last_page?: number; total?: number }
   meta?: {
+    last_page?: number
     total?: number
     page?: number
     per_page?: number

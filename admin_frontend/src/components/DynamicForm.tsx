@@ -37,6 +37,8 @@ interface FieldConfig {
   dependsOn?: string
   dependsValue?: any
   readOnly?: boolean
+  /** Auto-fill this field from the other form values (create forms only) */
+  compute?: (values: any) => number | string
 }
 
 interface Props {
@@ -96,6 +98,20 @@ const DynamicForm = ({ config, defaultValues = {}, onSubmit, isEdit }: Props) =>
       reset(defaultValues)
     }
   }, [defaultValues, reset])
+
+  // Auto-calculated fields (e.g. transfer amount = gross - deduction)
+  useEffect(() => {
+    if (isEdit) return
+    const computed = config.filter((f) => f.compute)
+    if (!computed.length) return
+    const sub = watch((values) => {
+      computed.forEach((f) => {
+        const next = f.compute!(values)
+        if (values[f.name] !== next) setValue(f.name, next)
+      })
+    })
+    return () => sub.unsubscribe()
+  }, [config, isEdit, watch, setValue])
 
   // useEffect(() => {
   //   console.log('RESET VALUES', defaultValues)

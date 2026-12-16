@@ -57,7 +57,12 @@ class TeacherController extends Controller
      */
     public function show(int $user): JsonResponse
     {
-        $teacherData = $this->teacherService->findWithRelations($user, ['teacher', 'courses']);
+        $teacherData = $this->teacherService->findWithRelations($user, [
+            'teacher',
+            'courses',
+            'assignedCourses',
+            'courseClasses' => fn ($q) => $q->with('course:id,name,code')->latest('scheduled_date')->limit(100),
+        ]);
 
         if (!$teacherData) {
             return $this->errorResponse('Teacher not found', null, 404);

@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../utils/dateTime'
 import { Bell, BookPlus, Star, Users, Wallet } from 'lucide-react'
 import type { NotificationItem } from '../Dashboard.types'
 
@@ -36,7 +37,7 @@ const Notifications = ({ items }: NotificationsProps) => {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm text-[var(--text)] truncate">{item.message}</p>
-                  <p className="text-xs text-[var(--muted)]">{item.created_at}</p>
+                  <p className="text-xs text-[var(--muted)]">{formatDateTime(item.created_at)}</p>
                 </div>
               </li>
             )

@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 // src/modules/admissions/components/AdmissionTable.tsx
 
 import Button from '../../../components/Button'
@@ -100,12 +101,12 @@ const AdmissionTable = ({
 
               {/* Admission Date */}
               <td className="p-3">
-                {item.admission_date}
+                {formatDate(item.admission_date)}
               </td>
 
               {/* Expiry Date */}
               <td className="p-3">
-                {item.expiry_date}
+                {formatDate(item.expiry_date)}
               </td>
 
               {/* Fee */}

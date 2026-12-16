@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import Dropdown from '../../../components/Dropdown'
 import { MoreVertical } from 'lucide-react'
 import type { Staff } from '../staffService'
@@ -47,7 +48,7 @@ const StaffTable = ({ staff, loading, onView, onEdit, onDelete }: Props) => {
                 <td className="p-3">{s.designation}</td>
                 <td className="p-3">{s.status}</td>
                 <td className="p-3">{s.user?.last_activated ?? "--"}</td>
-                <td className="p-3">{s.user?.created_at ?? "--"}</td>
+                <td className="p-3">{formatDate(s.user?.created_at)}</td>
 
                 <td className="p-3 text-right">
                   <Dropdown

@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import Button from '../../../components/Button'
 
 interface Props {
@@ -69,11 +70,11 @@ const AnnouncementTable = ({
               </td>
 
               <td className="p-3">
-                {item.start_date}
+                {formatDate(item.start_date)}
               </td>
 
               <td className="p-3">
-                {item.end_date}
+                {formatDate(item.end_date)}
               </td>
 
               <td className="p-3 text-right">

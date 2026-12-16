@@ -13,6 +13,7 @@ interface TeacherTableProps {
   loading: boolean
   onEdit: (id: number) => void
   onView?: (id: number) => void
+  onDelete?: (id: number) => void
 }
 
 const TeacherTable = ({ teachers, loading, onEdit, onView, onDelete }: TeacherTableProps) => {

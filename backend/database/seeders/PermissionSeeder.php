@@ -77,8 +77,10 @@ class PermissionSeeder extends Seeder
         $user = User::where('acc_type', 'admin')->first();
 
 
-        $user->assignRole('admin');
+        $user?->assignRole('admin');
 
+
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         // 🔹 Staff → limited permissions
         $staff->syncPermissions([

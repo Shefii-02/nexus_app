@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import { useNavigate, useParams } from 'react-router-dom'
 import PageHeader from '../../../components/PageHeader'
 import Button from '../../../components/Button'
@@ -82,7 +83,7 @@ const ViewAnnouncementPage = () => {
             </p>
 
             <p className="font-medium">
-              {data.start_date}
+              {formatDate(data.start_date)}
             </p>
           </div>
 
@@ -92,7 +93,7 @@ const ViewAnnouncementPage = () => {
             </p>
 
             <p className="font-medium">
-              {data.end_date}
+              {formatDate(data.end_date)}
             </p>
           </div>
         </div>

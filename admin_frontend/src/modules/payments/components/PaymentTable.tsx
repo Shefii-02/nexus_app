@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import type { Payment } from '../paymentService'
 
 interface PaymentTableProps {
@@ -37,7 +38,7 @@ const PaymentTable = ({ payments, loading, onVerify, userRole }: PaymentTablePro
                 <td className="px-6 py-4 text-slate-600">{payment.course_title}</td>
                 <td className="px-6 py-4 text-slate-600">${payment.amount.toFixed(2)}</td>
                 <td className="px-6 py-4 text-slate-600">{payment.status}</td>
-                <td className="px-6 py-4 text-slate-600">{new Date(payment.paid_at).toLocaleDateString()}</td>
+                <td className="px-6 py-4 text-slate-600">{formatDate(payment.paid_at)}</td>
                 <td className="px-6 py-4 text-right text-slate-700">
                  
                     <button

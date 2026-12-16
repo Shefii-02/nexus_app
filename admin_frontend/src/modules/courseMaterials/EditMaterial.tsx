@@ -74,7 +74,7 @@ const EditMaterial = () => {
 
   return (
     <div>
-      <PageHeader title="Edit Course Material" />
+      <PageHeader title="Edit Course Material" onBack={() => navigate(-1)} />
 
       <DynamicForm
         config={materialFormConfig}

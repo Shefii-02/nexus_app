@@ -65,7 +65,7 @@ const EditTeacherPaymentPage = () => {
 
   return (
     <div>
-      <PageHeader title="Edit Teacher Payment" 
+      <PageHeader title="Edit Teacher Payment" onBack={() => navigate('/teacher-payments')}
        actions={
           <Button onClick={() => navigate('/teacher-payments')}>
              Back Payments

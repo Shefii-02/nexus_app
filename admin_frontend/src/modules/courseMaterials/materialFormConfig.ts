@@ -31,6 +31,7 @@ export const materialFormConfig = [
     section: 'basic',
     options: [
       { label: 'PDF', value: 'pdf' },
+      { label: 'Image', value: 'image' },
       { label: 'Video', value: 'video' },
       { label: 'Link', value: 'link' },
     ],

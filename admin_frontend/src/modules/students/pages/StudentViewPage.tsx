@@ -35,7 +35,7 @@ const StudentViewPage = () => {
           <>
             <Button
               variant="secondary"
-              onClick={() => navigate(`/teachers/edit/${id}`)}
+              onClick={() => navigate(`/students/${id}/edit`)}
             >
               Edit
             </Button>

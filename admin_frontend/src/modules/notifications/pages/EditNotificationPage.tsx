@@ -59,6 +59,7 @@ const EditNotificationPage = () => {
     <div>
       <PageHeader
         title="Edit Notification"
+        onBack={() => navigate('/notifications')}
       />
 
       <div className="pt-4">

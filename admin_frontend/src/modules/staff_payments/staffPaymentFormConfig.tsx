@@ -47,6 +47,11 @@ export const staffPaymentFormConfig = [
     label: 'Transfer Amount',
     type: 'number',
     required: true,
+    compute: (v: any) =>
+      Math.max(
+        0,
+        Number(v.salary_amount || 0) + Number(v.bonus_amount || 0) - Number(v.deduction_amount || 0),
+      ),
   },
 
   // ── Transaction Details ───────────────────────────────────

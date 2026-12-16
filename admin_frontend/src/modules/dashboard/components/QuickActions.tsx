@@ -1,10 +1,11 @@
-import { FileBarChart, GraduationCap, PlusCircle, Ticket } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { GraduationCap, PlusCircle, RefreshCw, UserPlus } from 'lucide-react'
 
 const ACTIONS = [
-  { label: 'Add course', icon: PlusCircle, href: '/admin/courses/create' },
-  { label: 'Create coupon', icon: Ticket, href: '/admin/coupons/create' },
-  { label: 'Generate report', icon: FileBarChart, href: '/admin/reports' },
-  { label: 'Student list', icon: GraduationCap, href: '/admin/students' },
+  { label: 'Add course', icon: PlusCircle, href: '/courses/create' },
+  { label: 'Add student', icon: UserPlus, href: '/students/create' },
+  { label: 'Renewals due', icon: RefreshCw, href: '/renewals/due' },
+  { label: 'Student list', icon: GraduationCap, href: '/students' },
 ]
 
 const QuickActions = () => {
@@ -15,14 +16,14 @@ const QuickActions = () => {
 
       <div className="grid grid-cols-2 gap-3">
         {ACTIONS.map(({ label, icon: Icon, href }) => (
-          <a
+          <Link
             key={label}
-            href={href}
+            to={href}
             className="group flex flex-col items-start gap-2 rounded-xl border border-[var(--border)] p-3 hover:border-[var(--ink)] hover:bg-[var(--paper)] transition-colors"
           >
             <Icon size={18} className="text-[var(--ink)]" strokeWidth={1.75} />
             <span className="text-sm font-medium text-[var(--text)] group-hover:text-[var(--ink)]">{label}</span>
-          </a>
+          </Link>
         ))}
       </div>
     </div>

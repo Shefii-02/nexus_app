@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import DynamicForm from '../../../components/DynamicForm'
 import PageHeader from '../../../components/PageHeader'
 
@@ -12,6 +12,7 @@ import { admissionFormConfig } from '../admissionFormConfig'
 const EditAdmissionPage = () => {
 
   const { id } = useParams()
+  const navigate = useNavigate()
 
   const { data } =
     useAdmission(
@@ -25,6 +26,7 @@ const EditAdmissionPage = () => {
     <div>
       <PageHeader
         title="Edit Admission"
+        onBack={() => navigate('/admissions')}
       />
 
       <DynamicForm

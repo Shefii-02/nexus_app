@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import { useParams } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
 import PageHeader from '../../../components/PageHeader'
@@ -71,7 +72,7 @@ const ViewStaffPaymentPage = () => {
         )}
         <div>
           <span className="text-gray-500 text-sm">Payment Date:</span>{' '}
-          {data.payment_date ?? '-'}
+          {formatDate(data.payment_date)}
         </div>
         {data.remarks && (
           <div>

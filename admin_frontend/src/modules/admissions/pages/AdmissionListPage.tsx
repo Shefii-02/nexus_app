@@ -1,3 +1,4 @@
+import Pagination from '../../../components/Pagination'
 import { useState } from 'react'
 
 import { useNavigate } from 'react-router-dom'
@@ -93,13 +94,20 @@ const AdmissionListPage = () => {
           )
         }
 
-        // onEdit={(id) =>
-        //   navigate(
-        //     `/admissions/${id}/edit`
-        //   )
-        // }
+        onEdit={(id) =>
+          navigate(
+            `/admissions/${id}/edit`
+          )
+        }
 
         onDelete={setConfirmId}
+      />
+
+      <Pagination
+        page={page}
+        lastPage={data?.pagination?.last_page}
+        total={data?.pagination?.total}
+        onChange={setPage}
       />
 
       <ConfirmModal

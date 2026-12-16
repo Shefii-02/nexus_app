@@ -23,16 +23,25 @@ const Dropdown = ({ trigger, items }: DropdownProps) => {
 
     const rect = triggerRef.current.getBoundingClientRect()
 
-    setPosition({
-      top: rect.bottom + window.scrollY,
-      left: rect.right - 160, // dropdown width offset
-    })
+    const width = 160
+    const height = items.length * 40 + 8
+    const left = Math.min(
+      Math.max(8, rect.right - width),
+      window.innerWidth - width - 8,
+    )
+    // flip upwards when there is no room below
+    const top =
+      rect.bottom + height > window.innerHeight && rect.top > height
+        ? rect.top - height
+        : rect.bottom
+
+    setPosition({ top: top + window.scrollY, left: left + window.scrollX })
 
     setOpen((prev) => !prev)
   }
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = () => {
       setOpen(false)
     }
 

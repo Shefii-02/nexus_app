@@ -1,3 +1,4 @@
+import Pagination from '../../../components/Pagination'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PaymentTable from '../components/PaymentTable'
@@ -32,7 +33,7 @@ const PaymentListPage = () => {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setSearch(event.target.value); setPage(1) }}
             placeholder="Search payments"
             className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400 sm:w-80"
           />
@@ -59,25 +60,12 @@ const PaymentListPage = () => {
         userRole={user?.role}
       />
 
-      <div className="flex items-center justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-200/40">
-        <span className="text-sm text-slate-600">Page {page}</span>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-100"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            onClick={() => setPage((prev) => prev + 1)}
-            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-100"
-          >
-            Next
-          </button>
-        </div>
-      </div>
+      <Pagination
+        page={page}
+        lastPage={data?.meta?.last_page}
+        total={data?.meta?.total}
+        onChange={setPage}
+      />
     </div>
   )
 }

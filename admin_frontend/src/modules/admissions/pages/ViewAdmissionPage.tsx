@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import { useParams } from 'react-router-dom'
 
 import PageHeader from '../../../components/PageHeader'
@@ -39,12 +40,12 @@ const ViewAdmissionPage = () => {
 
         <div>
           Admission:
-          {data.admission_date}
+          {formatDate(data.admission_date)}
         </div>
 
         <div>
           Expiry:
-          {data.expiry_date}
+          {formatDate(data.expiry_date)}
         </div>
 
         <div>

@@ -1,3 +1,4 @@
+import { formatDateTime, formatDate } from '../../../utils/dateTime'
 const AnnouncementDetails = ({
   announcement,
 }: {
@@ -52,7 +53,7 @@ const AnnouncementDetails = ({
             </label>
 
             <div className="mt-1 text-gray-700">
-              {announcement.start_date}
+              {formatDate(announcement.start_date)}
             </div>
           </div>
 
@@ -62,7 +63,7 @@ const AnnouncementDetails = ({
             </label>
 
             <div className="mt-1 text-gray-700">
-              {announcement.end_date}
+              {formatDate(announcement.end_date)}
             </div>
           </div>
 
@@ -72,7 +73,7 @@ const AnnouncementDetails = ({
             </label>
 
             <div className="mt-1 text-gray-700">
-              {announcement.created_at}
+              {formatDateTime(announcement.created_at)}
             </div>
           </div>
 
@@ -82,7 +83,7 @@ const AnnouncementDetails = ({
             </label>
 
             <div className="mt-1 text-gray-700">
-              {announcement.updated_at}
+              {formatDateTime(announcement.updated_at)}
             </div>
           </div>
 

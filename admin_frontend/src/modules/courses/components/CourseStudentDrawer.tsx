@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom'
+import { formatDate } from '../../../utils/dateTime'
 import SideDrawer from '../../../components/SideDrawer'
 import {
     useCourseStudents,
@@ -17,6 +19,7 @@ const CourseStudentDrawer = ({
     onClose,
 }: Props) => {
 
+    const navigate = useNavigate()
     const {
         data,
         isLoading,
@@ -74,12 +77,15 @@ const CourseStudentDrawer = ({
                                     </td>
 
                                     <td>
-                                        {student.expiry_date}
+                                        {formatDate(student.expiry_date)}
                                     </td>
 
                                     <td>
 
                                         <button
+                                            onClick={() =>
+                                                navigate(`/admissions/${student.admission_id}/edit`)
+                                            }
                                             className="
                       text-blue-600
                       mr-2

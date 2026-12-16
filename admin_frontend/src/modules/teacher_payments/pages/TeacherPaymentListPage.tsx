@@ -1,3 +1,4 @@
+import Pagination from '../../../components/Pagination'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -38,7 +39,7 @@ const TeacherPaymentListPage = () => {
       <div className="bg-white p-4 rounded-xl shadow-sm">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1) }}
           placeholder="Search by teacher name or period..."
           className="w-full md:w-80 border rounded p-2"
         />
@@ -50,6 +51,13 @@ const TeacherPaymentListPage = () => {
         onView={(id) => navigate(`/teacher-payments/${id}/show`)}
         onEdit={(id) => navigate(`/teacher-payments/${id}/edit`)}
         onDelete={setConfirmId}
+      />
+
+      <Pagination
+        page={page}
+        lastPage={(data?.pagination ?? data?.meta)?.last_page}
+        total={(data?.pagination ?? data?.meta)?.total}
+        onChange={setPage}
       />
 
       <ConfirmModal

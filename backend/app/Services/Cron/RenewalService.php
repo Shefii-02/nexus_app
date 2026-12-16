@@ -18,7 +18,7 @@ class RenewalService
 
         $admissions = Admission::with('course')
             ->where('status', 'active')
-            ->whereDate('expiry_date', Carbon::today()->addDays(5))
+            ->whereDate('expiry_date', '<=', Carbon::today()->addDays(5))
             ->get();
 
         foreach ($admissions as $admission) {

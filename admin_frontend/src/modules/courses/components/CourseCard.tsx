@@ -31,7 +31,7 @@ const CourseCard = ({ course, onDelete, onTeachers, onStudents,onConversation }:
     },
 
     {
-      label: 'Entrolled Students',
+      label: 'Enrolled Students',
       onClick: () => onStudents(course),
     },
 

@@ -51,7 +51,7 @@ const RoleListPage = () => {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search teachers..."
+          placeholder="Search roles..."
           className="w-full md:w-80 border p-2 rounded"
         />
       </div>

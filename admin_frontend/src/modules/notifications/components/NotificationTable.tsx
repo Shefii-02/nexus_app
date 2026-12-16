@@ -1,3 +1,4 @@
+import { formatDateTime, formatDate } from '../../../utils/dateTime'
 import type { Notification } from '../notificationService'
 
 interface NotificationTableProps {
@@ -39,9 +40,9 @@ const NotificationTable = ({ notifications, loading, onView }: NotificationTable
                 <td className="px-6 py-4 text-slate-900">{notification.type}</td>
                 <td className="px-6 py-4 text-slate-900">{notification.priority}</td>
                 <td className="px-6 py-4 text-slate-900">{notification.total_receivers}</td>
-                <td className="px-6 py-4 text-slate-900">{notification.scheduled_at}</td>
+                <td className="px-6 py-4 text-slate-900">{formatDateTime(notification.scheduled_at)}</td>
                 <td className="px-6 py-4 text-slate-900">{notification.created_by}</td>
-                <td className="px-6 py-4 text-slate-600">{new Date(notification.created_at).toLocaleDateString()}</td>
+                <td className="px-6 py-4 text-slate-600">{formatDate(notification.created_at)}</td>
                 <td className="px-6 py-4 text-slate-600">{notification.status}</td>
                 <td className="px-6 py-4 text-right text-slate-700">
                   <button

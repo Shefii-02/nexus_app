@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/dateTime'
 import { useNavigate, useParams } from 'react-router-dom'
 import PageHeader from '../../components/PageHeader'
 import Button from '../../components/Button'
@@ -165,7 +166,7 @@ console.log(material)
               </div>
 
               <div className="font-medium">
-                {material.created_at}
+                {formatDateTime(material.created_at)}
               </div>
             </div>
 

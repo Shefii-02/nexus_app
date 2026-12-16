@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useCourse } from '../courseHooks'
 import { useState } from 'react'
@@ -74,8 +75,8 @@ const CourseViewPage = () => {
             <p className="text-gray-700">{course.description || 'No description'}</p>
 
             <div className="grid md:grid-cols-2 gap-4 text-sm">
-              <p><b>Start:</b> {course.started_at}</p>
-              <p><b>End:</b> {course.ended_at}</p>
+              <p><b>Start:</b> {formatDate(course.started_at)}</p>
+              <p><b>End:</b> {formatDate(course.ended_at)}</p>
               <p><b>Teacher:</b> {course.teacher?.name}</p>
               <p><b>Fee Type:</b> {course.fee_type}</p>
             </div>

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useCourse, useUpdateCourse } from '../courseHooks'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 import { courseFormConfig } from '../courseFormConfig'
+import PageHeader from '../../../components/PageHeader'
 import DynamicForm from '../../../components/DynamicForm'
 import { useTeachers } from '../../teachers/teacherHooks'
 
@@ -111,13 +112,16 @@ const EditCoursePage = () => {
   }
 
   return (
-    <DynamicForm
-      key={courseId} // 🔥 VERY IMPORTANT (forces re-render)
-      config={config}
-      defaultValues={defaultValues}
-      onSubmit={handleSubmit}
-      isEdit
-    />
+    <div className="space-y-6">
+      <PageHeader title="Edit Course" onBack={() => navigate('/courses')} />
+      <DynamicForm
+        key={courseId} // 🔥 VERY IMPORTANT (forces re-render)
+        config={config}
+        defaultValues={defaultValues}
+        onSubmit={handleSubmit}
+        isEdit
+      />
+    </div>
   )
 }
 

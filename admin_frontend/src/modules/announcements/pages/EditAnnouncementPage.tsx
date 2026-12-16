@@ -83,7 +83,7 @@ const EditAnnouncementPage = () => {
 
   return (
     <div>
-      <PageHeader title="Edit Announcement" />
+      <PageHeader title="Edit Announcement" onBack={() => navigate('/announcements')} />
 
       <div className="pt-4">
         <DynamicForm

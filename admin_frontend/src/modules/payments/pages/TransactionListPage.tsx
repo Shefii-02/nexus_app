@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime';
 import { useState, useEffect, useCallback } from "react";
 import CreatePayment from "./CreatePaymentPage";
 
@@ -8,7 +9,7 @@ const TYPE_BADGE = {
 };
 
 const fmt = (n) => "₹" + parseFloat(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtDate = (d) => formatDate(d);
 
 export default function AllTransactions() {
   const [rows, setRows]           = useState([]);

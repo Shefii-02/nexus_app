@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import Dropdown from '../../../components/Dropdown'
 import { MoreVertical } from 'lucide-react'
 import type { TeacherPayment } from '../teacherPaymentService'
@@ -64,7 +65,7 @@ const PaymentTable = ({ data, loading, onView, onEdit, onDelete }: Props) => {
                 <td className="p-3 font-medium text-green-600">
                   ₹{p.amount?.toLocaleString()}
                 </td>
-                <td className="p-3">{p.payment_date || '-'}</td>
+                <td className="p-3">{formatDate(p.payment_date)}</td>
                 <td className="p-3 capitalize">{p.payment_method || '-'}</td>
                 <td className="p-3">
                   <span

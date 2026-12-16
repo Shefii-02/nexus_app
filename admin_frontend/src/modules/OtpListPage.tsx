@@ -1,3 +1,4 @@
+import { formatDateTime } from '../utils/dateTime'
 import { useEffect, useState } from "react";
 import apiClient from "../services/apiClient";
 
@@ -84,10 +85,10 @@ const OtpListPage = () => {
                   : "-"}
               </td>
               <td style={td}>
-                {new Date(otp.expires_at).toLocaleString()}
+                {formatDateTime(otp.expires_at)}
               </td>
               <td style={td}>
-                {new Date(otp.created_at).toLocaleString()}
+                {formatDateTime(otp.created_at)}
               </td>
             </tr>
           ))}

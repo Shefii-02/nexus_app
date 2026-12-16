@@ -54,6 +54,8 @@ export const teacherPaymentFormConfig = [
     label: 'Transfer Amount',
     type: 'number',
     required: true,
+    compute: (v: any) =>
+      Math.max(0, Number(v.gross_amount || 0) - Number(v.deduction_amount || 0)),
   },
 
   // ── Transaction Details ───────────────────────────────────

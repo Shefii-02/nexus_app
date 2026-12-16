@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../utils/dateTime'
 import { useParams } from 'react-router-dom'
 import PageHeader from '../../../components/PageHeader'
 import { useNotification } from '../notificationHooks'
@@ -73,7 +74,7 @@ const ViewNotificationPage = () => {
             </label>
 
             <div className="mt-1">
-              {data?.read_at || 'Unread'}
+              {data?.read_at ? formatDateTime(data.read_at) : 'Unread'}
             </div>
           </div>
 
@@ -83,7 +84,7 @@ const ViewNotificationPage = () => {
             </label>
 
             <div className="mt-1">
-              {data?.created_at}
+              {formatDateTime(data?.created_at)}
             </div>
           </div>
 

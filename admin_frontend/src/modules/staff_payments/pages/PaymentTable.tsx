@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import Dropdown from '../../../components/Dropdown'
 import { MoreVertical } from 'lucide-react'
 import type { StaffPayment } from '../staffPaymentService'
@@ -20,7 +21,7 @@ const PaymentTable = ({ data, loading, onView, onEdit, onDelete }: Props) => {
             <th className="p-3 text-left">Month</th>
             <th className="p-3 text-left">Gross Amount</th>
             <th className="p-3 text-left">Deduction</th>
-            <th className="p-3 text-left">Bouns</th>
+            <th className="p-3 text-left">Bonus</th>
             <th className="p-3 text-left">Transfer Amount</th>
             <th className="p-3 text-left">Payment Date</th>
             <th className="p-3 text-left">Method</th>
@@ -67,7 +68,7 @@ const PaymentTable = ({ data, loading, onView, onEdit, onDelete }: Props) => {
                 <td className="p-3 font-medium text-green-600">
                   ₹{p.final_amount?.toLocaleString()}
                 </td>
-                <td className="p-3">{p.payment_date || '-'}</td>
+                <td className="p-3">{formatDate(p.payment_date)}</td>
                 <td className="p-3 capitalize">{p.payment_method || '-'}</td>
                 <td className="p-3">
                   <span

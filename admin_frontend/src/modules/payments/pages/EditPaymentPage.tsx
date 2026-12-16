@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { usePayment, useVerifyPayment } from '../paymentHooks'
@@ -51,7 +52,7 @@ const EditPaymentPage = () => {
             <span className="font-semibold">Status:</span> {data.status}
           </div>
           <div>
-            <span className="font-semibold">Paid at:</span> {new Date(data.paid_at).toLocaleDateString()}
+            <span className="font-semibold">Paid at:</span> {formatDate(data.paid_at)}
           </div>
         </div>
         {message ? <div className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{message}</div> : null}

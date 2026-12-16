@@ -2,20 +2,19 @@
 /* WhatsApp-inspired Chat Module — Clean & Professional */
 
 /* ─── Variables ─────────────────────────────────────────────────────────────── */
-:root {
-  --bg-base: #111b21;
-  --bg-sidebar: #111b21;
-  --bg-chat: #0b141a;
-  --bg-bubble-me: #005c4b;
-  --bg-bubble-you: #202c33;
-  --bg-input: #2a3942;
-  --bg-header: #202c33;
-  --bg-hover: #2a3942;
-  --bg-active: #2a3942;
-  --bg-modal: #233138;
-
-  --text-primary: #e9edef;
-  --text-secondary: #8696a0;
+.chat-root {
+  --bg-base: #f0f2f5;
+  --bg-sidebar: #ffffff;
+  --bg-chat: #efeae2;
+  --bg-bubble-me: #d9fdd3;
+  --bg-bubble-you: #ffffff;
+  --bg-input: #ffffff;
+  --bg-header: #f0f2f5;
+  --bg-hover: #f5f6f6;
+  --bg-active: #e9edef;
+  --bg-modal: #ffffff;
+  --text-primary: #111b21;
+  --text-secondary: #667781;
   --text-link: #53bdeb;
   --text-green: #00a884;
 
@@ -23,8 +22,7 @@
   --accent-hover: #06cf9c;
   --danger: #f15c6d;
   --unread-badge: #00a884;
-
-  --border: #2a3942;
+  --border: #e9edef;
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-bubble: 8px;
@@ -37,23 +35,7 @@
 }
 
 /* Light mode */
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg-base: #f0f2f5;
-    --bg-sidebar: #ffffff;
-    --bg-chat: #efeae2;
-    --bg-bubble-me: #d9fdd3;
-    --bg-bubble-you: #ffffff;
-    --bg-input: #ffffff;
-    --bg-header: #f0f2f5;
-    --bg-hover: #f5f6f6;
-    --bg-active: #e9edef;
-    --bg-modal: #ffffff;
-    --text-primary: #111b21;
-    --text-secondary: #667781;
-    --border: #e9edef;
-  }
-}
+
 
 
 /* ─── Root Layout ────────────────────────────────────────────────────────────── */

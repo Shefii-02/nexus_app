@@ -4,6 +4,27 @@ import apiClient from '../../services/apiClient'
  * RESPONSE TYPES
  ======================== */
 
+export interface TeacherCourse {
+  id: number
+  name: string
+  code?: string
+  class_type?: string
+  status?: string
+  started_at?: string
+  ended_at?: string
+  role: 'primary' | 'addon'
+}
+
+export interface TeacherClass {
+  id: number
+  title: string
+  course?: string
+  class_number?: number
+  scheduled_date?: string
+  duration_minutes?: number
+  status?: string
+}
+
 export interface Teacher {
   id: number
   subject: string
@@ -11,7 +32,11 @@ export interface Teacher {
   experience_years: number
   address?: string
   status?: string
-
+  courses_count?: number
+  created_at?: string
+  last_active?: string
+  courses?: TeacherCourse[]
+  classes?: TeacherClass[]
 
 
   user: {
@@ -28,7 +53,8 @@ export interface Teacher {
 
 export interface TeacherListResponse {
   data: Teacher[]
-  meta?: {
+  pagination?: {
+    last_page?: number
     total?: number
     current_page?: number
     per_page?: number

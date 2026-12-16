@@ -210,7 +210,7 @@ export const navSections: NavSection[] = [
             path: '/announcements',
           },
           {
-            label: 'Send announcent',
+            label: 'Send announcement',
             path: '/announcements/create',
           },
 

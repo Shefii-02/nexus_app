@@ -69,7 +69,7 @@ const EditCourseClassPage = () => {
 
   return (
     <div>
-      <PageHeader title="Edit Course Class" />
+      <PageHeader title="Edit Course Class" onBack={() => navigate(-1)} />
 
       <DynamicForm
         config={config}

@@ -1,3 +1,4 @@
+import { formatDate } from '../../../utils/dateTime';
 import { useState, useEffect, useCallback } from "react";
 
 const STATUS_BADGE = {
@@ -7,7 +8,7 @@ const STATUS_BADGE = {
 };
 
 const fmt      = (n) => "₹" + parseFloat(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-const fmtDate  = (d) => d ? new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtDate = (d) => formatDate(d);
 const fmtRange = (s, e) => s && e ? `${fmtDate(s)} – ${fmtDate(e)}` : "—";
 
 const TABS = [

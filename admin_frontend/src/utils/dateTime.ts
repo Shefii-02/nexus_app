@@ -1,19 +1,37 @@
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 
 dayjs.extend(relativeTime);
 dayjs.extend(localizedFormat);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+// All dates are shown in Indian time regardless of the browser's timezone.
+dayjs.tz.setDefault('Asia/Kolkata');
+
+/** dayjs in IST; returns null for empty or epoch-zero (1970) dates. */
+const toIst = (date?: string | Date | null) => {
+  if (!date) return null;
+  // plain calendar dates (no time) must not be shifted between timezones
+  const d =
+    typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? dayjs(date)
+      : dayjs(date).tz('Asia/Kolkata');
+  return d.isValid() && d.year() > 1970 ? d : null;
+};
 
 /**
  * Jul 15, 2026
  */
 export const formatDate = (
   date?: string | Date | null,
-  format = 'MMM DD, YYYY'
+  format = 'DD MMM YYYY'
 ): string => {
-  if (!date) return '-';
-  return dayjs(date).format(format);
+  const d = toIst(date);
+  return d ? d.format(format) : '-';
 };
 
 /**
@@ -23,8 +41,8 @@ export const formatTime = (
   date?: string | Date | null,
   format = 'hh:mm A'
 ): string => {
-  if (!date) return '-';
-  return dayjs(date).format(format);
+  const d = toIst(date);
+  return d ? d.format(format) : '-';
 };
 
 /**
@@ -32,10 +50,10 @@ export const formatTime = (
  */
 export const formatDateTime = (
   date?: string | Date | null,
-  format = 'MMM DD, YYYY hh:mm A'
+  format = 'DD MMM YYYY, hh:mm A'
 ): string => {
-  if (!date) return '-';
-  return dayjs(date).format(format);
+  const d = toIst(date);
+  return d ? d.format(format) : '-';
 };
 
 /**
@@ -44,8 +62,8 @@ export const formatDateTime = (
  * 3 days ago
  */
 export const timeAgo = (date?: string | Date | null): string => {
-  if (!date) return '-';
-  return dayjs(date).fromNow();
+  const d = toIst(date);
+  return d ? d.fromNow() : '-';
 };
 
 /**
@@ -54,17 +72,16 @@ export const timeAgo = (date?: string | Date | null): string => {
  * Jul 15, 2026
  */
 export const humanDate = (date?: string | Date | null): string => {
-  if (!date) return '-';
+  const d = toIst(date);
+  if (!d) return '-';
 
-  const d = dayjs(date);
-
-  if (d.isSame(dayjs(), 'day')) {
+  if (d.isSame(dayjs().tz('Asia/Kolkata'), 'day')) {
     return `Today ${d.format('hh:mm A')}`;
   }
 
-  if (d.isSame(dayjs().subtract(1, 'day'), 'day')) {
+  if (d.isSame(dayjs().tz('Asia/Kolkata').subtract(1, 'day'), 'day')) {
     return `Yesterday ${d.format('hh:mm A')}`;
   }
 
-  return d.format('MMM DD, YYYY hh:mm A');
+  return d.format('DD MMM YYYY, hh:mm A');
 };

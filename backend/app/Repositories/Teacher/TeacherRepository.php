@@ -32,6 +32,7 @@ class TeacherRepository extends BaseRepository implements TeacherRepositoryInter
     protected function applyFilters($query, array $filters)
     {
         $query->with('teacher')
+            ->withCount(['courses', 'assignedCourses'])
             ->where('acc_type', 'teacher');
 
         // Status Filter

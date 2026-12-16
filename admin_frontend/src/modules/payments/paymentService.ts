@@ -20,6 +20,7 @@ export interface PaymentListResponse {
   data: Payment[]
   meta?: {
     total?: number
+    last_page?: number
     page?: number
     per_page?: number
   }

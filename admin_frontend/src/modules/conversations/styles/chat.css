@@ -2405,3 +2405,15 @@ button.ghost {
 .participant-row.clickable { cursor: pointer; border-radius: var(--radius-sm); }
 .participant-row.clickable:hover { background: var(--bg-hover); }
 .participant-chevron { margin-left: auto; color: var(--text-secondary); font-size: 20px; }
+
+/* Poll card */
+.poll-card { min-width: 240px; max-width: 320px; }
+.poll-question { font-weight: 600; margin-bottom: 2px; }
+.poll-hint { font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+.poll-option { margin-bottom: 8px; }
+.poll-option-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.poll-bar { height: 5px; border-radius: 3px; background: rgba(0, 0, 0, .08); margin-top: 3px; }
+.poll-bar-fill { height: 100%; border-radius: 3px; background: var(--accent, #25d366); }
+.poll-voters { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.poll-footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-secondary); }
+.poll-actions button { background: none; border: none; color: var(--accent, #25d366); cursor: pointer; font-size: 12px; margin-left: 8px; }

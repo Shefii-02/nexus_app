@@ -1,6 +1,7 @@
 // src/modules/conversations/components/MessageBubble.tsx
 import { useState, useRef, useEffect } from 'react';
 import type { Message } from '../services/chatService';
+import { PollCard } from './PollCard';
 import { formatMessageTime, getInitials } from '../utils';
 
 interface Props {
@@ -290,6 +291,12 @@ export function MessageBubble({
             ) : (
               <p className="msg-text">{msg.message}</p>
             )
+          )}
+
+          {msg.type === 'poll' && (
+            msg.poll
+              ? <PollCard poll={msg.poll} canManage={isPrivileged || isMine} />
+              : <p className="msg-text">📊 {msg.message}</p>
           )}
 
           {msg.type === 'image' && msg.media_url && (

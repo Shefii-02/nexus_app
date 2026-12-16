@@ -27,7 +27,8 @@ export interface Message {
   sender_id: number;
   sender: User;
   message: string | null;
-  type: 'text' | 'image' | 'video' | 'audio' | 'file' | 'voice';
+  type: 'text' | 'image' | 'video' | 'audio' | 'file' | 'voice' | 'poll';
+  poll?: Poll | null;
   media_url: string | null;
   media_meta: MediaMeta | null;
   reply_to: number | null;
@@ -40,6 +41,44 @@ export interface Message {
   reads: MessageRead[];
   created_at: string;
 }
+
+export interface PollOption {
+  id: number;
+  text: string;
+  count: number;
+  voted_by_me?: boolean;
+}
+
+export interface Poll {
+  id: number;
+  question: string;
+  allow_multiple_votes: boolean;
+  is_closed: boolean;
+  closes_at: string | null;
+  total_voters: number;
+  options: PollOption[];
+}
+
+export interface PollVoter {
+  id: number;
+  name: string;
+  phone?: string;
+  avatar?: string;
+  voted_at: string;
+}
+
+export interface PollVoters {
+  id: number;
+  question: string;
+  total_voters: number;
+  options: { id: number; text: string; count: number; voters: PollVoter[] }[];
+}
+
+export const getPollVoters = (pollId: number) =>
+  apiClient.get<{ poll: PollVoters }>(`${BASE}/polls/${pollId}/voters`).then(r => r.data.poll);
+
+export const closePoll = (pollId: number) =>
+  apiClient.post(`${BASE}/polls/${pollId}/close`).then(r => r.data);
 
 export interface Reaction {
   id: number;

@@ -54,7 +54,8 @@ interface Subject {
 
 export function userCan(user: Subject | null | undefined, need: Need): boolean {
   if (!need) return true
-  if (!user) return false
+  // profile still loading: show everything rather than an empty menu (the server decides what data you get)
+  if (!user) return true
   if (user.acc_type === 'admin') return true
   if (need === 'admin_only') return false
   if (need === 'staff_or_admin') return user.acc_type === 'staff'

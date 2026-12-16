@@ -35,8 +35,9 @@ export const fetchProfile = createAsyncThunk(
   async (_, thunkAPI) => {
     try {
       const response = await authService.getProfile()
-      // return response.data
-      return { status: true, user: response.data.user }  // ✅ FIX HERE
+      // GET /profile answers { data: user } (UserController); older builds answered { user }
+      const body: any = response.data
+      return { status: true, user: (body.data ?? body.user) as UserProfile }
     } catch (error: any) {
       return thunkAPI.rejectWithValue(error?.response?.data?.message || 'Failed to load profile')
     }

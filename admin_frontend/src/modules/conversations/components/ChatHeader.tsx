@@ -23,7 +23,7 @@ export function ChatHeader({ conversation, typingUsers, onBack, onInfoOpen }: Pr
       ? `${typingUsers[0].user_name} is typing...`
       : `${typingUsers.map(u => u.user_name).join(', ')} are typing...`
     : isGroup
-    ? `${conversation.participants?.filter(p => p.status === 'active').length ?? 0} members`
+    ? `${conversation.total_members ?? conversation.participants?.length ?? 0} members`
     : 'Online';
 
   return (

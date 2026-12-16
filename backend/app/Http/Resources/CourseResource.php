@@ -51,6 +51,47 @@ class CourseResource extends JsonResource
             'fee_amount' => (float) $this->fee_amount,
             'duration_days' => $this->duration_days,
 
+            'students_count' => $this->when(isset($this->students_count), fn () => (int) $this->students_count),
+            'classes_count' => $this->when(isset($this->classes_count), fn () => (int) $this->classes_count),
+            'materials_count' => $this->when(isset($this->materials_count), fn () => (int) $this->materials_count),
+
+            'addon_teachers' => $this->whenLoaded('teachers', fn () => $this->teachers->map(fn ($t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'email' => $t->email,
+                'phone' => $t->phone,
+            ])->values()),
+
+            'students' => $this->whenLoaded('enrollments', fn () => $this->enrollments->map(fn ($a) => [
+                'admission_id' => $a->id,
+                'id' => $a->student?->id,
+                'name' => $a->student?->name,
+                'email' => $a->student?->email,
+                'phone' => $a->student?->phone,
+                'admission_date' => $a->admission_date,
+                'expiry_date' => $a->expiry_date,
+                'net_fee' => (float) $a->net_fee,
+                'status' => $a->status,
+            ])->values()),
+
+            'classes' => $this->whenLoaded('classes', fn () => $this->classes->map(fn ($k) => [
+                'id' => $k->id,
+                'title' => $k->title,
+                'class_number' => $k->class_number,
+                'teacher' => $k->teacher?->name,
+                'scheduled_date' => $k->scheduled_date,
+                'duration_minutes' => $k->duration_minutes,
+                'status' => $k->status,
+            ])->values()),
+
+            'materials' => $this->whenLoaded('materials', fn () => $this->materials->map(fn ($m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'material_type' => $m->material_type,
+                'file_url' => $m->file_url,
+                'status' => $m->status,
+            ])->values()),
+
             // 📊 STATUS
             'status' => $this->status,
 

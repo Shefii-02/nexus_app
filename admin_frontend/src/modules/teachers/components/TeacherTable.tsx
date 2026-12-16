@@ -6,7 +6,7 @@ import { MoreVertical } from 'lucide-react'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 import { useDeleteTeacher } from '../teacherHooks'
 import { useNavigate } from 'react-router-dom'
-import { humanDate } from '../../../utils/dateTime'
+import { formatDate, humanDate } from '../../../utils/dateTime'
 
 interface TeacherTableProps {
   teachers: Teacher[]
@@ -56,8 +56,8 @@ const TeacherTable = ({ teachers, loading, onEdit, onView, onDelete }: TeacherTa
                   </td>
                   {/* <td className="px-6 py-4">{teacher.subject ?? '—'}</td> */}
                   <td className="px-6 py-4 capitalize">{teacher.user?.status ?? '—'}</td>
-                  <td className="px-6 py-4">{humanDate(teacher.user?.last_activated) ?? '—'}</td>
-                  <td className="px-6 py-4">{humanDate(teacher.user?.created_at) ?? '—'}</td>
+                  <td className="px-6 py-4">{humanDate(teacher.user?.last_activated ?? teacher.user?.last_active)}</td>
+                  <td className="px-6 py-4">{formatDate(teacher.user?.created_at)}</td>
                   <td className="px-6 py-4 text-right">
                     <Dropdown
                       trigger={

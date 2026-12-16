@@ -17,6 +17,9 @@ export interface Course {
   ended_at?: string
 
   teacher_id?: number
+  students_count?: number
+  classes_count?: number
+  materials_count?: number
 }
 
 export interface Pagination {

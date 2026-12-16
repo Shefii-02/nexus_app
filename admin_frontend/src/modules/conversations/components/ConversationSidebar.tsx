@@ -10,6 +10,15 @@ import type { Conversation } from '../services/chatService';
 interface Props {
   conversations: Conversation[];
   loading: boolean;
+  loadingMore: boolean;
+  hasMore: boolean;
+  total: number;
+  counts: { all: number; unread: number; groups: number };
+  onLoadMore: () => void;
+  search: string;
+  onSearch: (v: string) => void;
+  tab: 'all' | 'unread' | 'groups';
+  onTab: (t: 'all' | 'unread' | 'groups') => void;
   activeId: number | null;
   currentUserId: number;
   onSelect: (conv: Conversation) => void;
@@ -20,23 +29,9 @@ interface Props {
 }
 
 export function ConversationSidebar(props: Props) {
-  const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'all' | 'unread' | 'groups'>('all');
+  const { search, onSearch, tab, onTab } = props;
   const [showNewChat, setShowNewChat] = useState(false);
   const [showNewGroup, setShowNewGroup] = useState(false);
-
-  const filtered = props.conversations.filter(conv => {
-    const name = conv.type === 'single'
-      ? conv.other_user?.name ?? ''
-      : conv.title ?? '';
-
-    const matchesSearch = name.toLowerCase().includes(search.toLowerCase()) ||
-      (conv.last_message?.message ?? '').toLowerCase().includes(search.toLowerCase());
-
-    if (tab === 'unread') return matchesSearch && conv.unread_count > 0;
-    if (tab === 'groups') return matchesSearch && conv.type === 'group';
-    return matchesSearch;
-  });
 
   return (
     <div className="sidebar">
@@ -60,12 +55,17 @@ export function ConversationSidebar(props: Props) {
         </div>
       </div>
 
-      <ConversationSearch value={search} onChange={setSearch} />
-      <ConversationTabs active={tab} onChange={setTab} />
+      <ConversationSearch value={search} onChange={onSearch} />
+      <ConversationTabs active={tab} onChange={onTab} counts={props.counts} />
 
       <ConversationList
-        conversations={filtered}
+        conversations={props.conversations}
         loading={props.loading}
+        loadingMore={props.loadingMore}
+        hasMore={props.hasMore}
+        total={props.total}
+        onLoadMore={props.onLoadMore}
+        search={search}
         activeId={props.activeId}
         currentUserId={props.currentUserId}
         onSelect={props.onSelect}

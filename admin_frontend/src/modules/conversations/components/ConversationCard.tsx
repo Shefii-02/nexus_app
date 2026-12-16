@@ -1,5 +1,5 @@
 // src/modules/conversations/components/ConversationCard.tsx
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { formatTime, getInitials } from '../utils';
 import type { Conversation } from '../services/chatService';
 
@@ -10,9 +10,26 @@ interface Props {
   onSelect: () => void;
   onMute: () => void;
   onPin: () => void;
+  search?: string;
 }
 
-export function ConversationCard({ conversation: conv, isActive, currentUserId, onSelect, onMute, onPin }: Props) {
+// highlight the searched words inside a snippet
+function highlight(text: string, term?: string) {
+  const t = term?.trim();
+  if (!t) return text;
+  const i = text.toLowerCase().indexOf(t.toLowerCase());
+  if (i === -1) return text;
+  const start = Math.max(0, i - 20);
+  return (
+    <Fragment>
+      {start > 0 ? '…' : ''}{text.slice(start, i)}
+      <mark className="conv-mark">{text.slice(i, i + t.length)}</mark>
+      {text.slice(i + t.length)}
+    </Fragment>
+  );
+}
+
+export function ConversationCard({ conversation: conv, isActive, currentUserId, onSelect, onMute, onPin, search }: Props) {
   const [showMenu, setShowMenu] = useState(false);
 
   const displayName = conv.type === 'single'
@@ -59,7 +76,9 @@ export function ConversationCard({ conversation: conv, isActive, currentUserId, 
         <div className="conv-bottom">
           <span className={`conv-preview ${lastMsg?.is_deleted ? 'deleted' : ''}`}>
             {lastMsg?.sender_id === currentUserId && <span className="you-label">You: </span>}
-            {lastMsgText}
+            {search && conv.matched_message
+              ? highlight(conv.matched_message.message, search)
+              : lastMsgText}
           </span>
           <div className="conv-badges">
             {!!conv.is_muted && <span className="mute-icon">🔇</span>}

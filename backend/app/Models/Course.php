@@ -117,6 +117,11 @@ class Course extends Model
     }
 
 
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Admission::class, 'course_id', 'id');
+    }
+
     public function admissions(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'admissions', 'course_id', 'student_id')

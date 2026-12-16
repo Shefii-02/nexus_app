@@ -6,7 +6,7 @@ import { useDeleteStudent } from '../studentHooks'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
-import { humanDate } from '../../../utils/dateTime'
+import { formatDate, humanDate } from '../../../utils/dateTime'
 
 
 interface Props {
@@ -60,8 +60,8 @@ const StudentTable = ({ students, loading, onView, onEdit, onDelete }: Props) =>
                   </td>
                   {/* <td className="p-3">{s.roll_number}</td> */}
                   <td className="p-3 capitalize">{s.user?.status || '-'}</td>
-                  <td className="p-3">{humanDate(s.user?.last_activated) || '-'}</td> 
-                  <td className="p-3">{humanDate(s.user?.created_at) || '-'}</td>
+                  <td className="p-3">{humanDate(s.user?.last_activated ?? s.user?.last_active)}</td> 
+                  <td className="p-3">{formatDate(s.user?.created_at)}</td>
                   <td className="p-3 text-right">
                     <Dropdown
                       trigger={

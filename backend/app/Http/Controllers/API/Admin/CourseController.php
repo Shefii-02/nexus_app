@@ -54,7 +54,13 @@ class CourseController extends Controller
 
     public function show(int $course): JsonResponse
     {
-        $courseData = $this->courseService->findWithRelations($course, ['teacher']);
+        $courseData = $this->courseService->findWithRelations($course, [
+            'teacher',
+            'teachers:id,name,email,phone',
+            'enrollments' => fn ($q) => $q->with('student:id,name,email,phone')->latest('admission_date'),
+            'classes' => fn ($q) => $q->with('teacher:id,name')->orderByDesc('scheduled_date')->limit(100),
+            'materials' => fn ($q) => $q->orderBy('order'),
+        ]);
 
         if (!$courseData) {
             return $this->errorResponse('Course not found', null, 404);

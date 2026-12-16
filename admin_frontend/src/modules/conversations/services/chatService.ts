@@ -3,11 +3,15 @@
 import apiClient from "../../../services/apiClient";
 import type { Course } from "../../courses/courseService";
 
+export type { Course };
+
 export interface User {
   id: number;
   name: string;
   avatar?: string;
   email?: string;
+  phone?: string;
+  mobile?: string;
 }
 
 export interface MediaMeta {
@@ -51,15 +55,53 @@ export interface MessageRead {
   read_at: string;
 }
 
+/** Participant as returned by the chat API (flat user fields; id is the user id). */
 export interface Participant {
   id: number;
-  conversation_id: number;
-  user_id: number;
-  user: User;
-  last_read_at: string | null;
-  is_muted: boolean;
-  is_pinned: boolean;
-  status: 'active' | 'left' | 'removed';
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  avatar?: string | null;
+  role?: string;
+  is_creator?: boolean;
+  joined_at?: string | null;
+}
+
+export interface ConversationDetail {
+  id: number;
+  title: string | null;
+  avatar: string | null;
+  type: 'single' | 'group';
+  status: string;
+  reply_permission: 'admin' | 'staff' | 'teacher' | 'all';
+  created_by: number;
+  created_at?: string;
+  total_members: number;
+  participants: Participant[];
+}
+
+export type ReplyPermission = ConversationDetail['reply_permission'];
+
+export interface UserProfile {
+  user: {
+    id: number;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    avatar?: string | null;
+    role?: string;
+    status?: string | null;
+    joined_at?: string | null;
+    last_active?: string | null;
+  };
+  groups: {
+    id: number;
+    title: string | null;
+    avatar: string | null;
+    status: string;
+    total_members: number;
+    is_creator: boolean;
+  }[];
 }
 
 export interface Conversation {
@@ -70,8 +112,12 @@ export interface Conversation {
   avatar: string | null;
   module_id: number | null;
   status: 'active' | 'archived' | 'blocked';
-  reply_permission: 'admin' | 'staff' | 'teacher' | 'all'; 
-  participants: Participant[];
+  /** whether the current user may send here (computed by the API) */
+  reply_permission: boolean;
+  reply_permission_value?: ReplyPermission;
+  total_members?: number;
+  matched_message?: { id: number; message: string; created_at: string } | null;
+  participants?: Participant[];
   other_user?: User;
   last_message?: Message;
   unread_count: number;
@@ -85,8 +131,54 @@ const BASE = '/chat';
 
 // ─── Conversations ────────────────────────────────────────────────────────────
 
-export const getConversations = () =>
-  apiClient.get<{ data: Conversation[] }>(`${BASE}/conversations`).then(r => r.data);
+export interface ConversationQuery {
+  page?: number;
+  per_page?: number;
+  search?: string;
+  tab?: 'all' | 'unread' | 'groups';
+}
+
+export interface ConversationPage {
+  data: Conversation[];
+  meta?: { current_page: number; last_page: number; per_page: number; total: number };
+  counts?: ConversationCounts;
+}
+
+export interface ConversationCounts {
+  all: number;
+  unread: number;
+  groups: number;
+}
+
+export const getConversations = (params?: ConversationQuery) =>
+  apiClient.get<ConversationPage>(`${BASE}/conversations`, { params }).then(r => r.data);
+
+export const getConversationDetail = (id: number) =>
+  apiClient.get<{ conversation: ConversationDetail }>(`${BASE}/conversations/${id}/detail`).then(r => r.data.conversation);
+
+export const updateReplyPermission = (id: number, reply_permission: ReplyPermission) =>
+  apiClient.post<{ reply_permission: ReplyPermission }>(`${BASE}/conversations/${id}/reply-permission`, { reply_permission })
+    .then(r => r.data);
+
+export const syncParticipants = (id: number, userIds: number[]) =>
+  apiClient.post<{ total_members: number }>(`${BASE}/conversations/${id}/participants/sync`, { user_ids: userIds })
+    .then(r => r.data);
+
+export const updateGroupInfo = (id: number, data: { title: string; status: string; avatar?: File | null }) => {
+  const form = new FormData();
+  form.append('title', data.title);
+  form.append('status', data.status);
+  if (data.avatar) form.append('avatar', data.avatar);
+  return apiClient.post<{ conversation: { id: number; title: string; status: string; avatar: string | null } }>(
+    `${BASE}/conversations/${id}/info`, form, { headers: { 'Content-Type': 'multipart/form-data' } }
+  ).then(r => r.data.conversation);
+};
+
+export const deleteGroup = (id: number) =>
+  apiClient.delete(`${BASE}/conversations/${id}`);
+
+export const getUserProfile = (userId: number) =>
+  apiClient.get<UserProfile>(`${BASE}/users/${userId}/profile`).then(r => r.data);
 
 export const getConversation = (id: number) =>
   apiClient.get<{ conversation: Conversation }>(`${BASE}/conversations/${id}`).then(r => r.data.conversation);
@@ -193,3 +285,25 @@ export const getCourses = () =>
  
 
 export default apiClient;
+
+// ─── Shared media (media / audio / links / docs) ─────────────────────────────
+
+export type SharedType = 'media' | 'audio' | 'links' | 'docs';
+
+export interface SharedItem {
+  id: number;
+  type: string;
+  sent_at: string;
+  media_url?: string | null;
+  thumb_url?: string | null;
+  file_name?: string | null;
+  file_ext?: string | null;
+  file_size?: number | null;
+  link_url?: string | null;
+  link_domain?: string | null;
+}
+
+export const getSharedMedia = (conversationId: number, type: SharedType) =>
+  apiClient
+    .get<{ data: SharedItem[] }>(`${BASE}/conversations/${conversationId}/shared-media`, { params: { type } })
+    .then(r => r.data.data ?? []);

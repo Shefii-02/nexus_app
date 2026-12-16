@@ -6,6 +6,11 @@ import { ConversationCard } from "./ConversationCard";
 interface Props {
   conversations: Conversation[];
   loading: boolean;
+  loadingMore: boolean;
+  hasMore: boolean;
+  total: number;
+  onLoadMore: () => void;
+  search: string;
   activeId: number | null;
   currentUserId: number;
   onSelect: (conv: Conversation) => void;
@@ -13,7 +18,9 @@ interface Props {
   onPin: (id: number) => void;
 }
 
-export function ConversationList({ conversations, loading, activeId, currentUserId, onSelect, onMute, onPin }: Props) {
+export function ConversationList({
+  conversations, loading, loadingMore, hasMore, total, onLoadMore, search, activeId, currentUserId, onSelect, onMute, onPin,
+}: Props) {
   if (loading) {
     return (
       <div className="conv-list">
@@ -33,13 +40,22 @@ export function ConversationList({ conversations, loading, activeId, currentUser
   if (conversations.length === 0) {
     return (
       <div className="conv-empty">
-        <span>No conversations found</span>
+        <span>{search ? `No chats or messages match "${search}"` : 'No conversations found'}</span>
       </div>
     );
   }
 
   return (
-    <div className="conv-list">
+    <div
+      className="conv-list"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        if (hasMore && !loadingMore && el.scrollTop + el.clientHeight >= el.scrollHeight - 120) onLoadMore();
+      }}
+    >
+      {search && (
+        <div className="conv-result-count">{total} result{total === 1 ? '' : 's'}</div>
+      )}
       {conversations.map(conv => (
         <ConversationCard
           key={conv.id}
@@ -49,8 +65,14 @@ export function ConversationList({ conversations, loading, activeId, currentUser
           onSelect={() => onSelect(conv)}
           onMute={() => onMute(conv.id)}
           onPin={() => onPin(conv.id)}
+          search={search}
         />
       ))}
+      {hasMore && (
+        <button className="conv-load-more" onClick={onLoadMore} disabled={loadingMore}>
+          {loadingMore ? 'Loading...' : 'Load more chats'}
+        </button>
+      )}
     </div>
   );
 }

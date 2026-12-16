@@ -18,6 +18,7 @@ Route::middleware(['auth:api'])->prefix('chat')->group(function () {
 
 
     Route::get('users/by-role', [UserController::class, 'byRole']);
+    Route::get('users/{userId}/profile', [ConversationController::class, 'userProfile'])->whereNumber('userId');
     Route::get('users/search', [UserController::class, 'allUsers']);
     // ─── Conversations ───────────────────────────────────────────────────
     Route::get('conversations',                  [ConversationController::class, 'index']);

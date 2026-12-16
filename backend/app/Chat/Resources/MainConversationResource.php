@@ -38,6 +38,7 @@ class MainConversationResource extends JsonResource
             'reply_permission'        => $this->can_reply ?? false,
             'reply_permission_value' => $this->reply_permission_value,
             'total_members'         => $this->total_members ?? 0,
+            'matched_message'       => $this->matched_message ? ['id' => $this->matched_message->id, 'message' => $this->matched_message->message, 'created_at' => $this->matched_message->created_at] : null,
 
             'other_user' => $this->when(
                 $this->type === 'single' && $this->other_user,

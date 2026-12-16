@@ -28,6 +28,11 @@ class ConversationController extends Controller
     {
         $user   = $request->user();
         $userId = $user->id;
+        $search  = trim((string) $request->query('search', ''));
+        $tab     = $request->query('tab', 'all');
+        $page    = max(1, (int) $request->query('page', 1));
+        // no per_page keeps the old behaviour (everything) for older clients
+        $perPage = min(1000, max(1, (int) $request->query('per_page', 1000)));
         // $conversations = Conversation::with([
         //     'participants.user:id,name,avatar,acc_type,phone,email',
         //     'messages' => fn($q) => $q->latest()->limit(1),
@@ -135,9 +140,52 @@ class ConversationController extends Controller
                     ->latest()
                     ->limit(1);
             })
-            ->paginate(1000);
+            ->when($search !== '', function ($q) use ($search, $userId) {
+                $like = '%' . $search . '%';
+                $q->where(function ($w) use ($like, $userId) {
+                    $w->where('conversations.title', 'like', $like)
+                        ->orWhere(function ($single) use ($like, $userId) {
+                            $single->where('conversations.type', 'single')
+                                ->whereHas('participants', function ($p) use ($like, $userId) {
+                                    $p->where('user_id', '!=', $userId)
+                                        ->where('status', 'active')
+                                        ->whereHas('user', fn ($u) => $u->where('name', 'like', $like)
+                                            ->orWhere('phone', 'like', $like)
+                                            ->orWhere('email', 'like', $like));
+                                });
+                        })
+                        ->orWhereExists(function ($m) use ($like) {
+                            $m->select(DB::raw(1))->from('messages')
+                                ->whereColumn('messages.conversation_id', 'conversations.id')
+                                ->where('messages.is_deleted', false)
+                                ->where('messages.message', 'like', $like);
+                        });
+                });
+            })
+            ->when($tab === 'groups', fn ($q) => $q->where('conversations.type', 'group'))
+            ->when($tab === 'unread', function ($q) use ($userId) {
+                $q->whereExists(function ($m) use ($userId) {
+                    $m->select(DB::raw(1))->from('messages')
+                        ->whereColumn('messages.conversation_id', 'conversations.id')
+                        ->where('messages.sender_id', '!=', $userId)
+                        ->where('messages.is_deleted', false)
+                        ->where(function ($w) {
+                            $w->whereNull('cp.last_read_at')
+                                ->orWhereColumn('messages.created_at', '>', 'cp.last_read_at');
+                        });
+                });
+            })
+            ->paginate($perPage, ['*'], 'page', $page);
 
-        $conversations->getCollection()->transform(function ($conv) use ($user) {
+        $conversations->getCollection()->transform(function ($conv) use ($user, $search) {
+
+            if ($search !== '') {
+                $conv->matched_message = \App\Chat\Models\Message::where('conversation_id', $conv->id)
+                    ->where('is_deleted', false)
+                    ->where('message', 'like', '%' . $search . '%')
+                    ->latest()
+                    ->first(['id', 'message', 'created_at']);
+            }
 
             $activeParticipants = $conv->participants->where('status', 'active');
             $participant = $activeParticipants->firstWhere('user_id', $user->id);
@@ -156,7 +204,40 @@ class ConversationController extends Controller
             $conv->type = $conv->type ?? 'single';
             return $conv;
         });
-        return response()->json(['data' => MainConversationResource::collection($conversations->getCollection()), 'meta' => ['current_page' => $conversations->currentPage(), 'last_page' => $conversations->lastPage(), 'per_page' => $conversations->perPage(), 'total' => $conversations->total(),],]);
+        // tab totals, independent of the search text and the selected tab
+        $base = fn () => Conversation::forUser($userId)
+            ->where('conversations.status', '!=', 'archived')
+            ->leftJoin('conversation_participants as cp', function ($join) use ($userId) {
+                $join->on('cp.conversation_id', '=', 'conversations.id')
+                    ->where('cp.user_id', '=', $userId)
+                    ->where('cp.status', '=', 'active');
+            });
+
+        $counts = [
+            'all'    => $base()->count('conversations.id'),
+            'groups' => $base()->where('conversations.type', 'group')->count('conversations.id'),
+            'unread' => $base()->whereExists(function ($m) use ($userId) {
+                $m->select(DB::raw(1))->from('messages')
+                    ->whereColumn('messages.conversation_id', 'conversations.id')
+                    ->where('messages.sender_id', '!=', $userId)
+                    ->where('messages.is_deleted', false)
+                    ->where(function ($w) {
+                        $w->whereNull('cp.last_read_at')
+                            ->orWhereColumn('messages.created_at', '>', 'cp.last_read_at');
+                    });
+            })->count('conversations.id'),
+        ];
+
+        return response()->json([
+            'data' => MainConversationResource::collection($conversations->getCollection()),
+            'meta' => [
+                'current_page' => $conversations->currentPage(),
+                'last_page'    => $conversations->lastPage(),
+                'per_page'     => $conversations->perPage(),
+                'total'        => $conversations->total(),
+            ],
+            'counts' => $counts,
+        ]);
 
         return response()->json([
             'data' => MainConversationResource::collection($conversations->getCollection()),
@@ -652,7 +733,13 @@ class ConversationController extends Controller
                 ]);
                 break;
             case 'links':
-                $query->where('messages.type', 'link');
+                $query->where(function ($q) {
+                    $q->where('messages.type', 'link')
+                        ->orWhere(function ($t) {
+                            $t->where('messages.type', 'text')
+                                ->where('messages.message', 'like', '%http%');
+                        });
+                });
                 break;
 
             case 'docs':
@@ -703,6 +790,8 @@ class ConversationController extends Controller
                 return array_merge($base, [
                     'media_url' => $fileUrl,
                     'thumb_url' => $fileUrl,
+                    'file_name' => $row->file_name,
+                    'file_size' => $row->file_size,
                 ]);
             }
 
@@ -710,6 +799,9 @@ class ConversationController extends Controller
             if ($type === 'links') {
 
                 $url = $row->message;
+                if (preg_match('~https?://[^\s<>"]+~i', (string) $url, $m)) {
+                    $url = $m[0];
+                }
 
                 $domain = null;
 
@@ -807,6 +899,48 @@ class ConversationController extends Controller
     //         ],
     //     ]);
     // }
+
+    // Profile of a chat user + the groups they have joined
+    public function userProfile(Request $request, int $userId)
+    {
+        $me = $request->user();
+        $target = User::findOrFail($userId);
+
+        $groups = Conversation::where('type', 'group')
+            ->whereHas('participants', fn ($p) => $p->where('user_id', $userId)->where('status', 'active'))
+            ->when(!in_array($me->acc_type, ['admin', 'staff']), function ($q) use ($me) {
+                // non-admins only see groups they share with this user
+                $q->whereHas('participants', fn ($p) => $p->where('user_id', $me->id)->where('status', 'active'));
+            })
+            ->with('media')
+            ->withCount(['participants as total_members' => fn ($p) => $p->where('status', 'active')])
+            ->orderBy('title')
+            ->get()
+            ->map(fn ($c) => [
+                'id' => $c->id,
+                'title' => $c->title,
+                'avatar' => $c->media_url,
+                'status' => $c->status,
+                'total_members' => $c->total_members,
+                'is_creator' => $c->created_by === $userId,
+            ])
+            ->values();
+
+        return response()->json([
+            'user' => [
+                'id' => $target->id,
+                'name' => $target->name,
+                'email' => $target->email,
+                'phone' => $target->phone,
+                'avatar' => $target->avatar_url,
+                'role' => $target->acc_type,
+                'status' => $target->status,
+                'joined_at' => $target->created_at,
+                'last_active' => $target->last_activation,
+            ],
+            'groups' => $groups,
+        ]);
+    }
 
     // 2 — Update reply permission only (admin/staff)
     public function updateReplyPermission(Request $request, int $id)

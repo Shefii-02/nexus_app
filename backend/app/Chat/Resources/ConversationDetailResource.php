@@ -21,12 +21,15 @@ class ConversationDetailResource extends JsonResource
             'status'           => $this->status,
             'reply_permission' => $this->reply_permission,
             'created_by'       => $this->created_by,
+            'created_at'       => $this->created_at,
             'total_members'    => $activeParticipants->count(),
 
             'participants' => $activeParticipants->map(fn ($p) => [
                 'id'         => $p->user->id,
                 'name'       => $p->user->name,
                 'phone'      => $p->user->phone,
+                'email'      => $p->user->email,
+                'joined_at'  => $p->created_at,
                 'avatar'     => $p->user->avatar_url ?? null,
                 'role'       => $p->user->acc_type,
                 'is_creator' => $p->user->id === $this->created_by,

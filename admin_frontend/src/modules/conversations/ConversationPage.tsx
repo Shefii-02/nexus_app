@@ -1,5 +1,5 @@
 // src/modules/conversations/ConversationPage.tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ConversationSidebar } from './components/ConversationSidebar';
 import { ChatWindow } from './components/ChatWindow';
 import { useConversations } from './hooks/useConversations';
@@ -9,23 +9,40 @@ import type { Conversation } from './services/chatService';
 import { useAuthUser } from '../../hooks/useAuthUser';
 
 export default function ConversationPage() {
-  const { id: currentUserId, name: currentUserName, avatar: currentUserAvatar } = useAuthUser();
+  const { id: currentUserId, name: currentUserName, role: currentUserRole } = useAuthUser();
 
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
 
   useRealtime(currentUserId);
 
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [tab, setTab] = useState<'all' | 'unread' | 'groups'>('all');
+
+  // wait for the user to stop typing before hitting the API
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const {
     conversations,
     loading,
+    loadingMore,
+    hasMore,
+    total,
+    counts,
+    loadMore,
+    patchConversation,
+    removeConversation,
     startIndividualChat,
     startGroupChat,
     handleToggleMute,
     handleTogglePin,
     markConversationRead,
     updateConversationLastMessage,
-  } = useConversations();
+  } = useConversations(debouncedSearch, tab);
 
   const handleSelectConversation = (conv: Conversation) => {
     setActiveConversation(conv);
@@ -44,6 +61,15 @@ export default function ConversationPage() {
         <ConversationSidebar
           conversations={conversations}
           loading={loading}
+          loadingMore={loadingMore}
+          hasMore={hasMore}
+          total={total}
+          counts={counts}
+          onLoadMore={loadMore}
+          search={search}
+          onSearch={setSearch}
+          tab={tab}
+          onTab={setTab}
           activeId={activeConversation?.id ?? null}
           currentUserId={currentUserId}
           onSelect={handleSelectConversation}
@@ -62,6 +88,9 @@ export default function ConversationPage() {
             conversations={conversations}
             currentUserId={currentUserId}
             currentUserName={currentUserName}
+            currentUserRole={currentUserRole}
+            onConversationUpdated={(patch) => patchConversation(activeConversation.id, patch)}
+            onConversationRemoved={() => { removeConversation(activeConversation.id); handleBack(); }}
             onBack={handleBack}
             onNewMessage={updateConversationLastMessage}
           />

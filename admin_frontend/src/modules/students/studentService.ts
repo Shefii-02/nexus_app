@@ -16,6 +16,7 @@ export interface Student {
     email: string
     status?: string
     last_activated?: string
+    last_active?: string
     created_at?: string
   }
 }

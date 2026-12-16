@@ -40,6 +40,12 @@ class CourseRepository extends BaseRepository implements CourseRepositoryInterfa
 
     protected function applyFilters($query, array $filters)
     {
+        $query->withCount([
+            'enrollments as students_count' => fn ($q) => $q->where('status', 'active'),
+            'classes',
+            'materials',
+        ]);
+
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
@@ -62,8 +68,10 @@ class CourseRepository extends BaseRepository implements CourseRepositoryInterfa
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
-            $query->where('code', 'like', "%{$search}%")
-                  ->orWhere('name', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%");
+            });
         }
 
         return $query;

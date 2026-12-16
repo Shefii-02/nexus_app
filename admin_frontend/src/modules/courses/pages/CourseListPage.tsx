@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import PageHeader from '../../../components/PageHeader'
@@ -6,10 +6,8 @@ import ConfirmModal from '../../../components/ConfirmModal'
 
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 
-import {
-  useInfiniteCourses,
-  useDeleteCourse,
-} from '../courseHooks'
+import { useAllCourses, useDeleteCourse } from '../courseHooks'
+import Button from '../../../components/Button'
 
 import CourseCard from '../components/CourseCard'
 import CourseListItem from '../components/CourseListItem'
@@ -17,6 +15,8 @@ import CourseViewToggle from '../components/CourseViewToggle'
 import CourseTeacherDrawer from '../components/CourseTeacherDrawer'
 import CourseStudentDrawer from '../components/CourseStudentDrawer'
 import CourseConversationDrawer from '../components/CourseConversationDrawer'
+
+const PER_PAGE = 12
 
 const CourseListPage = () => {
   const navigate = useNavigate()
@@ -43,54 +43,43 @@ const CourseListPage = () => {
 
   const deleteCourse = useDeleteCourse()
 
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useInfiniteCourses({
-    search,
-    mode,
-    status,
-  })
+  const [visible, setVisible] = useState(PER_PAGE)
+  const [card, setCard] = useState<'all' | 'active' | 'inactive' | 'enrolled'>('all')
 
-  const courses =
-    data?.pages.flatMap((p) => p.data) || []
+  const { data, isLoading } = useAllCourses()
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const nearBottom =
-        window.innerHeight + window.scrollY >=
-        document.body.offsetHeight - 200
-
-
-      if (
-        nearBottom &&
-        hasNextPage &&
-        !isFetchingNextPage
-      ) {
-        fetchNextPage()
-      }
+  const counts = useMemo(() => {
+    const all = data || []
+    return {
+      all: all.length,
+      active: all.filter((c) => c.status === 'active').length,
+      inactive: all.filter((c) => c.status !== 'active').length,
+      enrolled: all.filter((c) => (c.students_count ?? 0) > 0).length,
     }
+  }, [data])
 
-    window.addEventListener(
-      'scroll',
-      handleScroll
-    )
-
-    return () =>
-      window.removeEventListener(
-        'scroll',
-        handleScroll
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return (data || [])
+      .filter((c) => {
+        if (card === 'active') return c.status === 'active'
+        if (card === 'inactive') return c.status !== 'active'
+        if (card === 'enrolled') return (c.students_count ?? 0) > 0
+        return true
+      })
+      .filter((c) => !mode || c.class_type === mode)
+      .filter((c) => !status || c.status === status)
+      .filter(
+        (c) =>
+          !q ||
+          c.name?.toLowerCase().includes(q) ||
+          c.code?.toLowerCase().includes(q) ||
+          c.teacher?.name?.toLowerCase().includes(q)
       )
+      .sort((a, b) => b.id - a.id)
+  }, [data, search, mode, status, card])
 
-
-  }, [
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  ])
+  const courses = filtered.slice(0, visible)
 
   return (<div className="space-y-6">
     <PageHeader
@@ -108,21 +97,41 @@ const CourseListPage = () => {
     />
 
 
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {([
+        ['all', 'Total Courses', counts.all],
+        ['active', 'Active Courses', counts.active],
+        ['inactive', 'Inactive / Draft', counts.inactive],
+        ['enrolled', 'With Students', counts.enrolled],
+      ] as const).map(([key, label, count]) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => { setCard(key); setVisible(PER_PAGE) }}
+          className={`rounded-xl border p-4 text-left shadow-sm transition ${
+            card === key
+              ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+              : 'border-slate-200 bg-white hover:bg-slate-50'
+          }`}
+        >
+          <div className="text-sm text-slate-600">{label}</div>
+          <div className="mt-1 text-2xl font-semibold text-slate-900">{count}</div>
+        </button>
+      ))}
+    </div>
+
     <div className="bg-white p-4 rounded-xl shadow-sm">
       <div className="grid md:grid-cols-4 gap-3">
         <input
           value={search}
-          onChange={(e) =>
-            setSearch(e.target.value)
-          }
-          placeholder="Search course..."
+          onChange={(e) => { setSearch(e.target.value); setVisible(PER_PAGE) }}
+          placeholder="Search course, code or teacher..."
           className="border p-2 rounded"
         />
 
         <select
           value={mode}
-          onChange={(e) =>
-            setMode(e.target.value)
+          onChange={(e) => { setMode(e.target.value); setVisible(PER_PAGE) }
           }
           className="border p-2 rounded"
         >
@@ -145,8 +154,7 @@ const CourseListPage = () => {
 
         <select
           value={status}
-          onChange={(e) =>
-            setStatus(e.target.value)
+          onChange={(e) => { setStatus(e.target.value); setVisible(PER_PAGE) }
           }
           className="border p-2 rounded"
         >
@@ -216,18 +224,13 @@ const CourseListPage = () => {
       </div>
     )}
 
-    {isFetchingNextPage && (
-      <p className="text-center">
-        Loading more...
-      </p>
+    {visible < filtered.length && (
+      <div className="flex justify-center">
+        <Button onClick={() => setVisible((v) => v + PER_PAGE)}>
+          Load more ({filtered.length - visible} remaining)
+        </Button>
+      </div>
     )}
-
-    {!hasNextPage &&
-      courses.length > 0 && (
-        <p className="text-center text-gray-400">
-          🎉 No more courses
-        </p>
-      )}
 
     <ConfirmModal
       open={confirmId !== null}

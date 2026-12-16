@@ -9,7 +9,6 @@ import { UserInfoDrawer } from './UserInfoDrawer';
 import { ForwardModal } from './ForwardModal';
 import { PinnedMessageBar } from './PinnedMessageBar';
 import type { Conversation, Message } from '../services/chatService';
-import { canUserSend } from '../utils';
 
 
 interface Props {
@@ -20,6 +19,8 @@ interface Props {
   currentUserRole?: string;           // 'admin' | 'staff' | 'student' …
   onBack: () => void;
   onNewMessage?: (conversationId: number, message: Message) => void;
+  onConversationUpdated?: (patch: Partial<Conversation>) => void;
+  onConversationRemoved?: () => void;
 }
 
 export function ChatWindow({
@@ -30,6 +31,8 @@ export function ChatWindow({
   currentUserRole,
   onBack,
   onNewMessage,
+  onConversationUpdated,
+  onConversationRemoved,
 }: Props) {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
@@ -55,7 +58,9 @@ export function ChatWindow({
     sendTypingSignal,
   } = useMessages(conversation.id, currentUserId, onNewMessage);
   //  = useMessages(conversation.id, onNewMessage);
-  const canSend = canUserSend(currentUserRole, conversation.reply_permission);
+  // the API already works out whether this user may send (can_reply)
+  const canSend = conversation.reply_permission !== false;
+  const replyValue = conversation.reply_permission_value;
 
   const handleSend = async (params: {
     message?: string;
@@ -124,8 +129,8 @@ export function ChatWindow({
         />
       ) : (
         <div className="composer-locked">
-          🔒 Only {conversation.reply_permission === 'admin' ? 'admins'
-            : conversation.reply_permission === 'staff' ? 'admins and staff'
+          🔒 Only {replyValue === 'admin' ? 'admins'
+            : replyValue === 'staff' ? 'admins and staff'
               : 'admins, staff and teachers'} can send messages here. You can still react to messages.
         </div>
       )}
@@ -141,12 +146,16 @@ export function ChatWindow({
         <GroupInfoDrawer
           conversation={conversation}
           currentUserId={currentUserId}
+          currentUserRole={currentUserRole}
+          onUpdated={(patch) => onConversationUpdated?.(patch)}
+          onRemoved={() => { setShowInfo(false); onConversationRemoved?.(); }}
           onClose={() => setShowInfo(false)}
         />
       )}
       {showInfo && conversation.type === 'single' && (
         <UserInfoDrawer
           user={conversation.other_user!}
+          conversationId={conversation.id}
           onClose={() => setShowInfo(false)}
         />
       )}

@@ -60,7 +60,8 @@ class TeacherResource extends JsonResource
                 'phone' => $this->phone,
                 'status'  => $this->status,
                 'created_at' => $this->created_at,
-                'last_active' => $this->last_active,
+                'last_active' => $this->last_activation,
+                'last_activated' => $this->last_activation,
             ]
         ];
     }

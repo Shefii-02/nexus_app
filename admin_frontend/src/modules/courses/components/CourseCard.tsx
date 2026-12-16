@@ -67,6 +67,12 @@ const CourseCard = ({ course, onDelete, onTeachers, onStudents,onConversation }:
         <h2 className="mt-3 font-semibold">{course.name}</h2>
         <p className="text-sm text-gray-500">{course.code}</p>
 
+        {course.students_count !== undefined && (
+          <p className="mt-2 text-xs text-gray-500">
+            {course.students_count} students · {course.classes_count ?? 0} classes · {course.materials_count ?? 0} materials
+          </p>
+        )}
+
         <div className="flex justify-between mt-3">
           <span>₹{course.net_price}</span>
           <span className="text-xs">{course.status}</span>

@@ -9,5 +9,6 @@ export function useAuthUser() {
     id: user?.id ?? 0,
     name: user?.name ?? '',
     avatar: user?.avatar ?? undefined,
+    role: (user as any)?.acc_type as string | undefined,
   }
 }

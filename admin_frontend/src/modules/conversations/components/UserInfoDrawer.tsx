@@ -1,14 +1,35 @@
-
-
-import type { User } from '../services/chatService';
+// src/modules/conversations/components/UserInfoDrawer.tsx
+import { useEffect, useState } from 'react';
 import { getInitials } from '../utils';
+import { SharedMedia } from './SharedMedia';
+import { getUserProfile, type User, type UserProfile } from '../services/chatService';
 
 interface Props {
   user: User;
+  conversationId?: number;
   onClose: () => void;
 }
 
-export function UserInfoDrawer({ user, onClose }: Props) {
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : '—');
+
+export function UserInfoDrawer({ user, conversationId, onClose }: Props) {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    getUserProfile(user.id)
+      .then(p => alive && setProfile(p))
+      .catch(() => {})
+      .finally(() => alive && setLoading(false));
+    return () => { alive = false; };
+  }, [user.id]);
+
+  const u = profile?.user;
+  const name = u?.name ?? user.name;
+  const avatar = u?.avatar ?? user.avatar;
+  const groups = profile?.groups ?? [];
+
   return (
     <div className="drawer-overlay" onClick={onClose}>
       <div className="drawer" onClick={e => e.stopPropagation()}>
@@ -19,34 +40,47 @@ export function UserInfoDrawer({ user, onClose }: Props) {
 
         <div className="drawer-avatar-section">
           <div className="drawer-avatar">
-            {user.avatar ? (
-              <img src={user.avatar} alt={user.name} />
-            ) : (
-              <span className="avatar-initials lg">{getInitials(user.name ?? '?')}</span>
-            )}
+            {avatar
+              ? <img src={avatar} alt={name} />
+              : <span className="avatar-initials lg">{getInitials(name ?? '?')}</span>}
           </div>
-          <h2>{user.name}</h2>
-          {user.email && <p className="user-email">{user.email}</p>}
+          <h2>{name}</h2>
+          {u?.role && <p className="user-email" style={{ textTransform: 'capitalize' }}>{u.role}</p>}
         </div>
 
-        <div className="drawer-section">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0' }}>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <span style={{ fontSize: 20 }}>👤</span>
-              <div>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Name</div>
-                <div style={{ fontSize: 15 }}>{user.name}</div>
-              </div>
+        <div className="drawer-body">
+          <div className="drawer-section">
+            <div className="drawer-row"><span>Email</span><span>{u?.email ?? user.email ?? '—'}</span></div>
+            <div className="drawer-row"><span>Phone</span><span>{u?.phone ?? user.phone ?? '—'}</span></div>
+            <div className="drawer-row"><span>Status</span><span>{u?.status ?? '—'}</span></div>
+            <div className="drawer-row"><span>Joined</span><span>{fmt(u?.joined_at)}</span></div>
+            <div className="drawer-row"><span>Last active</span><span>{fmt(u?.last_active)}</span></div>
+          </div>
+
+          {conversationId && (
+            <div className="drawer-section">
+              <h4>Shared media, links and docs</h4>
+              <SharedMedia conversationId={conversationId} />
             </div>
-            {user.email && (
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <span style={{ fontSize: 20 }}>✉️</span>
-                <div>
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Email</div>
-                  <div style={{ fontSize: 15 }}>{user.email}</div>
+          )}
+
+          <div className="drawer-section">
+            <h4>Groups ({groups.length})</h4>
+            {loading && <p className="drawer-note">Loading...</p>}
+            {!loading && groups.length === 0 && <p className="drawer-note">No groups in common</p>}
+            {groups.map(g => (
+              <div key={g.id} className="participant-row">
+                <div className="participant-avatar">
+                  {g.avatar
+                    ? <img src={g.avatar} alt={g.title ?? ''} />
+                    : <span className="avatar-initials sm">{getInitials(g.title ?? 'G')}</span>}
+                </div>
+                <div className="participant-info">
+                  <span className="participant-name">{g.title}{g.is_creator && ' 👑'}</span>
+                  <span className="participant-email">{g.total_members} members · {g.status}</span>
                 </div>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </div>

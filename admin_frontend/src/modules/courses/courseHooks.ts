@@ -27,6 +27,13 @@ export const useInfiniteCourses = (params?: any) =>
   })
 
 
+/** all courses in one call; filtering and paging happen in the page */
+export const useAllCourses = () =>
+  useQuery({
+    queryKey: ['courses', 'all'],
+    queryFn: () => courseService.getAll({ per_page: 1000 }).then((res) => res.data as any[]),
+  })
+
 export const useCourseTeachers = (
   courseId?: number,
   search?: string

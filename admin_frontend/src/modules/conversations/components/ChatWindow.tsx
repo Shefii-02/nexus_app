@@ -21,6 +21,7 @@ interface Props {
   onNewMessage?: (conversationId: number, message: Message) => void;
   onConversationUpdated?: (patch: Partial<Conversation>) => void;
   onConversationRemoved?: () => void;
+  onOpenGroup?: (groupId: number) => void;
 }
 
 export function ChatWindow({
@@ -33,6 +34,7 @@ export function ChatWindow({
   onNewMessage,
   onConversationUpdated,
   onConversationRemoved,
+  onOpenGroup,
 }: Props) {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
@@ -156,6 +158,7 @@ export function ChatWindow({
         <UserInfoDrawer
           user={conversation.other_user!}
           conversationId={conversation.id}
+          onOpenGroup={(id) => { setShowInfo(false); onOpenGroup?.(id); }}
           onClose={() => setShowInfo(false)}
         />
       )}

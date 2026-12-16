@@ -59,6 +59,15 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [editing, setEditing] = useState(false);
+
+  // in-app confirmation (leave / delete / remove member)
+  const [confirm, setConfirm] = useState<null | { title: string; message: string; label: string; onYes: () => void }>(null);
+
+  // add-members picker
+  const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = useState<Record<number, User>>({});
+
   // members
   const [memberSearch, setMemberSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -112,6 +121,8 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
     const updated = await updateGroupInfo(conversation.id, { title: title.trim(), status, avatar: avatarFile });
     onUpdated({ title: updated.title, status: updated.status as Conversation['status'], avatar: updated.avatar });
     setAvatarFile(null);
+    setAvatarPreview(null);
+    setEditing(false);
     await load();
   }, 'Group updated');
 
@@ -120,15 +131,32 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
     await load();
   }, ok);
 
-  const addMember = (u: User) => {
-    setMembers([...members.map(m => m.id), u.id], `${u.name} added`);
-    setQuery(''); setResults([]);
+  const togglePick = (u: User) =>
+    setPicked(p => {
+      const next = { ...p };
+      if (next[u.id]) delete next[u.id]; else next[u.id] = u;
+      return next;
+    });
+
+  const closeAdd = () => { setAdding(false); setPicked({}); setQuery(''); setResults([]); };
+
+  const addPicked = async () => {
+    const users = Object.values(picked);
+    if (!users.length) return;
+    await setMembers(
+      [...members.map(m => m.id), ...users.map(u => u.id)],
+      users.length === 1 ? `${users[0].name} added` : `${users.length} members added`
+    );
+    closeAdd();
   };
 
-  const removeMember = (m: Participant) => {
-    if (!confirm(`Remove ${m.name} from this group?`)) return;
-    setMembers(members.filter(x => x.id !== m.id).map(x => x.id), `${m.name} removed`);
-  };
+  const removeMember = (m: Participant) =>
+    setConfirm({
+      title: 'Remove member?',
+      message: `${m.name} will be removed from this group and will no longer see new messages.`,
+      label: 'Remove',
+      onYes: () => setMembers(members.filter(x => x.id !== m.id).map(x => x.id), `${m.name} removed`),
+    });
 
   const changePermission = (value: ReplyPermission) => run(async () => {
     await updateReplyPermission(conversation.id, value);
@@ -137,14 +165,28 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
     setDetail(d => (d ? { ...d, reply_permission: value } : d));
   }, 'Permission updated');
 
-  const handleLeave = async () => {
-    if (!confirm('Leave this group?')) return;
-    await run(async () => { await leaveGroup(conversation.id); onRemoved(); }, 'You left the group');
-  };
+  const handleLeave = () =>
+    setConfirm({
+      title: 'Leave group?',
+      message: `You will stop receiving messages from "${detail?.title ?? conversation.title}". An admin can add you back later.`,
+      label: 'Leave group',
+      onYes: () => run(async () => { await leaveGroup(conversation.id); onRemoved(); }, 'You left the group'),
+    });
 
-  const handleDelete = async () => {
-    if (!confirm('Delete this group for everyone? This cannot be undone.')) return;
-    await run(async () => { await deleteGroup(conversation.id); onRemoved(); }, 'Group deleted');
+  const handleDelete = () =>
+    setConfirm({
+      title: 'Delete group?',
+      message: 'This deletes the group and all its messages for everyone. This cannot be undone.',
+      label: 'Delete group',
+      onYes: () => run(async () => { await deleteGroup(conversation.id); onRemoved(); }, 'Group deleted'),
+    });
+
+  const cancelEdit = () => {
+    setEditing(false);
+    setTitle(detail?.title ?? conversation.title ?? '');
+    setStatus(detail?.status ?? conversation.status ?? 'active');
+    setAvatarFile(null);
+    setAvatarPreview(null);
   };
 
   const pickAvatar = (f?: File | null) => {
@@ -187,40 +229,51 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
         <div className="drawer-body">
           {loading && <p className="drawer-note">Loading...</p>}
 
-          {/* ── INFO (editable) ── */}
+          {/* ── INFO ── */}
           {!loading && tab === 'info' && (
             <div className="drawer-section">
-              <div className="form-group">
-                <label>Group name</label>
-                <input value={title} onChange={e => setTitle(e.target.value)} disabled={!canManage} />
-              </div>
-
-              <div className="form-group">
-                <label>Status</label>
-                <select value={status} onChange={e => setStatus(e.target.value)} disabled={!canManage}>
-                  {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-
-              {canManage && (
-                <div className="form-group">
-                  <label>Group photo</label>
-                  <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => pickAvatar(e.target.files?.[0])} />
-                  <button className="drawer-btn" onClick={() => fileRef.current?.click()}>
-                    {avatarFile ? avatarFile.name : 'Choose photo'}
-                  </button>
-                </div>
-              )}
-
-              <Row label="Created" value={detail?.created_at ? new Date(detail.created_at).toLocaleDateString() : '—'} />
-              <Row label="Created by" value={members.find(m => m.is_creator)?.name ?? '—'} />
-
-              {canManage ? (
-                <button className="drawer-btn primary" onClick={saveInfo} disabled={busy || !title.trim()}>
-                  {busy ? 'Saving...' : 'Save changes'}
-                </button>
+              {!editing ? (
+                <>
+                  <Row label="Group name" value={detail?.title ?? conversation.title ?? '—'} />
+                  <Row label="Status" value={detail?.status ?? conversation.status ?? '—'} />
+                  <Row label="Members" value={String(total)} />
+                  <Row label="Created" value={detail?.created_at ? new Date(detail.created_at).toLocaleDateString() : '—'} />
+                  <Row label="Created by" value={members.find(m => m.is_creator)?.name ?? '—'} />
+                  {canManage ? (
+                    <button className="drawer-btn primary" onClick={() => setEditing(true)}>✏️ Edit group info</button>
+                  ) : (
+                    <p className="drawer-note">Only admins and staff can edit group info.</p>
+                  )}
+                </>
               ) : (
-                <p className="drawer-note">Only admins and staff can edit group info.</p>
+                <>
+                  <div className="form-group">
+                    <label>Group name</label>
+                    <input value={title} onChange={e => setTitle(e.target.value)} autoFocus />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Status</label>
+                    <select value={status} onChange={e => setStatus(e.target.value)}>
+                      {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Group photo</label>
+                    <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => pickAvatar(e.target.files?.[0])} />
+                    <button className="drawer-btn" onClick={() => fileRef.current?.click()}>
+                      {avatarFile ? avatarFile.name : 'Choose photo'}
+                    </button>
+                  </div>
+
+                  <div className="drawer-actions">
+                    <button className="drawer-btn" onClick={cancelEdit} disabled={busy}>Cancel</button>
+                    <button className="drawer-btn primary" onClick={saveInfo} disabled={busy || !title.trim()}>
+                      {busy ? 'Saving...' : 'Save changes'}
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -228,28 +281,63 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
           {/* ── MEMBERS ── */}
           {!loading && tab === 'members' && (
             <div className="drawer-section">
-              {canManage && (
-                <div className="form-group">
-                  <label>Add member</label>
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email or phone" />
+              {canManage && !adding && (
+                <button className="drawer-btn primary" style={{ marginTop: 0, marginBottom: 12 }} onClick={() => setAdding(true)}>
+                  + Add member
+                </button>
+              )}
+
+              {canManage && adding && (
+                <div className="add-member-panel">
+                  <div className="add-member-head">
+                    <strong>Add members</strong>
+                    <button className="icon-btn" onClick={closeAdd}>✕</button>
+                  </div>
+                  <input
+                    className="drawer-filter"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Search name, email or phone (2+ letters)"
+                    autoFocus
+                  />
                   {searching && <p className="drawer-note">Searching...</p>}
+                  {!searching && query.trim().length >= 2 && results.length === 0 && (
+                    <p className="drawer-note">No users found</p>
+                  )}
                   {results.length > 0 && (
                     <div className="drawer-results">
                       {results.map(u => {
                         const already = memberIds.has(u.id);
+                        const on = !!picked[u.id];
                         return (
-                          <button key={u.id} disabled={already || busy} onClick={() => addMember(u)}>
+                          <button key={u.id} disabled={already || busy} onClick={() => togglePick(u)}>
+                            <input type="checkbox" readOnly checked={already || on} />
                             <span className="participant-avatar"><Avatar src={u.avatar} name={u.name} /></span>
                             <span className="participant-info">
                               <span className="participant-name">{u.name}</span>
                               <span className="participant-email">{u.email ?? u.phone ?? u.mobile}</span>
                             </span>
-                            <span>{already ? 'Added' : '+ Add'}</span>
+                            {already && <span className="drawer-note">In group</span>}
                           </button>
                         );
                       })}
                     </div>
                   )}
+                  {Object.keys(picked).length > 0 && (
+                    <div className="picked-chips">
+                      {Object.values(picked).map(u => (
+                        <span key={u.id} className="picked-chip">
+                          {u.name}<button onClick={() => togglePick(u)}>✕</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="drawer-actions">
+                    <button className="drawer-btn" onClick={closeAdd} disabled={busy}>Cancel</button>
+                    <button className="drawer-btn primary" onClick={addPicked} disabled={busy || Object.keys(picked).length === 0}>
+                      {busy ? 'Adding...' : `Add ${Object.keys(picked).length || ''} member${Object.keys(picked).length === 1 ? '' : 's'}`}
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -311,6 +399,25 @@ export function GroupInfoDrawer({ conversation, currentUserId, currentUserRole, 
             </div>
           )}
         </div>
+
+        {confirm && (
+          <div className="modal-overlay" onClick={() => setConfirm(null)}>
+            <div className="modal-box sm" onClick={e => e.stopPropagation()}>
+              <h3>{confirm.title}</h3>
+              <p className="drawer-note" style={{ fontSize: 14 }}>{confirm.message}</p>
+              <div className="modal-actions">
+                <button onClick={() => setConfirm(null)}>Cancel</button>
+                <button
+                  className="primary"
+                  style={{ background: 'var(--danger)' }}
+                  onClick={() => { const fn = confirm.onYes; setConfirm(null); fn(); }}
+                >
+                  {confirm.label}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="drawer-footer">
           <button className="danger-btn" onClick={handleLeave} disabled={busy}>Leave Group</button>

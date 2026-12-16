@@ -2392,3 +2392,16 @@ button.ghost {
 .shared-name small { color: var(--text-secondary); font-size: 12px; }
 .shared-lightbox { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; }
 .shared-lightbox img, .shared-lightbox video { max-width: 92vw; max-height: 90vh; }
+
+/* ── Group drawer: edit mode + add member panel ────────────────────────────── */
+.drawer-actions { display: flex; gap: 8px; margin-top: 12px; }
+.drawer-actions .drawer-btn { flex: 1; margin-top: 0; width: auto; }
+.add-member-panel { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; background: var(--bg-modal); }
+.add-member-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--text-primary); }
+.picked-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.picked-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 100px; background: var(--accent-dim); color: var(--text-primary); font-size: 12px; }
+.picked-chip button { background: none; border: none; cursor: pointer; color: var(--text-secondary); padding: 0; }
+
+.participant-row.clickable { cursor: pointer; border-radius: var(--radius-sm); }
+.participant-row.clickable:hover { background: var(--bg-hover); }
+.participant-chevron { margin-left: auto; color: var(--text-secondary); font-size: 20px; }

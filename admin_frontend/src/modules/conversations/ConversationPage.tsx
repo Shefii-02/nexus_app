@@ -5,7 +5,9 @@ import { ChatWindow } from './components/ChatWindow';
 import { useConversations } from './hooks/useConversations';
 import { useRealtime } from './hooks/useRealtime';
 import './styles/chat.css';
-import type { Conversation } from './services/chatService';
+import { getConversationDetail, type Conversation } from './services/chatService';
+import { canUserSend } from './utils';
+import { toast } from 'react-toastify';
 import { useAuthUser } from '../../hooks/useAuthUser';
 
 export default function ConversationPage() {
@@ -50,6 +52,36 @@ export default function ConversationPage() {
     setMobileView('chat');
   };
 
+  // open a group from someone's Contact Info
+  const handleOpenGroup = async (groupId: number) => {
+    const loaded = conversations.find(c => c.id === groupId);
+    if (loaded) return handleSelectConversation(loaded);
+    try {
+      // not in the loaded page of chats — fetch it (only works for groups you are in)
+      const d = await getConversationDetail(groupId);
+      handleSelectConversation({
+        id: d.id,
+        type: 'group',
+        title: d.title,
+        avatar: d.avatar,
+        created_by: d.created_by,
+        module_id: null,
+        status: d.status as Conversation['status'],
+        reply_permission: canUserSend(currentUserRole, d.reply_permission),
+        reply_permission_value: d.reply_permission,
+        total_members: d.total_members,
+        participants: d.participants,
+        unread_count: 0,
+        is_muted: false,
+        is_pinned: false,
+        created_at: d.created_at ?? '',
+        updated_at: d.created_at ?? '',
+      });
+    } catch {
+      toast.error('You are not a member of this group');
+    }
+  };
+
   const handleBack = () => {
     setMobileView('list');
     setActiveConversation(null);
@@ -89,6 +121,7 @@ export default function ConversationPage() {
             currentUserId={currentUserId}
             currentUserName={currentUserName}
             currentUserRole={currentUserRole}
+            onOpenGroup={handleOpenGroup}
             onConversationUpdated={(patch) => patchConversation(activeConversation.id, patch)}
             onConversationRemoved={() => { removeConversation(activeConversation.id); handleBack(); }}
             onBack={handleBack}

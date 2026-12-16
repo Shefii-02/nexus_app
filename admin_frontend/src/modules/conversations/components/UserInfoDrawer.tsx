@@ -7,12 +7,14 @@ import { getUserProfile, type User, type UserProfile } from '../services/chatSer
 interface Props {
   user: User;
   conversationId?: number;
+  /** open the tapped group's chat */
+  onOpenGroup?: (groupId: number) => void;
   onClose: () => void;
 }
 
 const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : '—');
 
-export function UserInfoDrawer({ user, conversationId, onClose }: Props) {
+export function UserInfoDrawer({ user, conversationId, onOpenGroup, onClose }: Props) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -69,7 +71,14 @@ export function UserInfoDrawer({ user, conversationId, onClose }: Props) {
             {loading && <p className="drawer-note">Loading...</p>}
             {!loading && groups.length === 0 && <p className="drawer-note">No groups in common</p>}
             {groups.map(g => (
-              <div key={g.id} className="participant-row">
+              <div
+                key={g.id}
+                className={`participant-row ${onOpenGroup ? 'clickable' : ''}`}
+                role={onOpenGroup ? 'button' : undefined}
+                tabIndex={onOpenGroup ? 0 : undefined}
+                onClick={() => onOpenGroup?.(g.id)}
+                onKeyDown={e => { if (e.key === 'Enter') onOpenGroup?.(g.id); }}
+              >
                 <div className="participant-avatar">
                   {g.avatar
                     ? <img src={g.avatar} alt={g.title ?? ''} />
@@ -79,6 +88,7 @@ export function UserInfoDrawer({ user, conversationId, onClose }: Props) {
                   <span className="participant-name">{g.title}{g.is_creator && ' 👑'}</span>
                   <span className="participant-email">{g.total_members} members · {g.status}</span>
                 </div>
+                {onOpenGroup && <span className="participant-chevron">›</span>}
               </div>
             ))}
           </div>

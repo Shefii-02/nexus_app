@@ -139,6 +139,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // admins can do everything, whatever permissions their role row holds
+        \Illuminate\Support\Facades\Gate::before(fn ($user) => ($user->acc_type ?? null) === 'admin' ? true : null);
+
         //
     }
 }

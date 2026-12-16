@@ -19,7 +19,7 @@ class UserResource extends JsonResource
             'parent_name' => $this->student?->parent_name,
             'role' => $this->acc_type,
             'roles' => $this->getRoleNames(),
-            'permission_names' => $this->getAllPermissions()->pluck('name')->values(),
+            'permission_names' => $this->allPermissionNames(),
             // 'permissions' => $this->getAllPermissions()->pluck('name'),
             'permissions' => $this->permissions_map,
             'profile_complete' => !empty($this->email),

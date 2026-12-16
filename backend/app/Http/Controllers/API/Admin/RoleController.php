@@ -15,8 +15,25 @@ class RoleController extends Controller
 {
     use ApiResponse;
 
+    /** the admin role always holds every permission, including ones added later */
+    private function syncAdminRole(): void
+    {
+        $admin = Role::where('name', 'admin')->where('guard_name', 'api')->first();
+        if (!$admin) {
+            return;
+        }
+
+        $all = \Spatie\Permission\Models\Permission::where('guard_name', 'api')->pluck('name');
+
+        if ($admin->permissions()->count() !== $all->count()) {
+            $admin->syncPermissions($all);
+        }
+    }
+
     public function index(): JsonResponse
     {
+        $this->syncAdminRole();
+
         $page = request()->query('page', 1);
         $perPage = request()->query('per_page', 15);
 
@@ -27,6 +44,8 @@ class RoleController extends Controller
 
     public function show(int $role): JsonResponse
     {
+        $this->syncAdminRole();
+
         $roleData = Role::with('permissions')->withCount('users')->find($role);
 
         if (!$roleData) {
@@ -53,6 +72,14 @@ class RoleController extends Controller
         }
 
         $validated = $request->validated();
+
+        // the admin role keeps its name and every permission
+        if ($roleData->name === 'admin') {
+            $validated['name'] = 'admin';
+            $this->syncAdminRole();
+            return $this->successResponse(RoleResource::make($roleData->load('permissions')), 'Admin always has every permission');
+        }
+
         $roleData->update($validated);
         $roleData->syncPermissions($request->permissions);
         $roleData->load('permissions');

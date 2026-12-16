@@ -22,6 +22,8 @@ const RoleEditor = ({ initialName = '', initialPermissions = [], saving, onSubmi
   useEffect(() => { setSelected(initialPermissions) }, [initialPermissions.join('|')])
 
   const builtIn = BUILT_IN.includes(initialName)
+  // the admin role always has every permission
+  const isAdminRole = initialName === 'admin'
 
   return (
     <div className="space-y-6">
@@ -49,12 +51,24 @@ const RoleEditor = ({ initialName = '', initialPermissions = [], saving, onSubmi
             <code className="rounded bg-white px-1">php artisan db:seed --class=PermissionSeeder</code> on the server, then reload.
           </div>
         ) : (
-          <PermissionMatrix permissions={permissions} value={selected} onChange={setSelected} />
+          <>
+            {isAdminRole && (
+              <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">
+                Admin has every permission by default, including new ones added later. This can't be changed.
+              </p>
+            )}
+            <PermissionMatrix
+              permissions={permissions}
+              value={isAdminRole ? permissions.map((p) => p.name) : selected}
+              onChange={isAdminRole ? undefined : setSelected}
+              disabled={isAdminRole}
+            />
+          </>
         )}
       </div>
 
       <div className="flex justify-end">
-        <Button loading={saving} disabled={!name.trim()} onClick={() => onSubmit({ name: name.trim(), permissions: selected })}>
+        <Button loading={saving} disabled={!name.trim() || isAdminRole} onClick={() => onSubmit({ name: name.trim(), permissions: selected })}>
           Save role
         </Button>
       </div>

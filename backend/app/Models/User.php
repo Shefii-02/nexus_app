@@ -156,6 +156,16 @@ class User extends Authenticatable implements JWTSubject
      * with every key from UserAppPermission::KEYS present (defaults to false),
      * matching the shape the Flutter app's Staff.fromJson() expects.
      */
+    /** every permission this user holds; admins hold all of them */
+    public function allPermissionNames(): \Illuminate\Support\Collection
+    {
+        if ($this->acc_type === 'admin') {
+            return \Spatie\Permission\Models\Permission::where('guard_name', 'api')->orderBy('name')->pluck('name')->values();
+        }
+
+        return $this->getAllPermissions()->pluck('name')->values();
+    }
+
     public function getPermissionsMapAttribute(): array
     {
         $granted = $this->appPermissions()

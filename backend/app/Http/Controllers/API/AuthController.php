@@ -356,7 +356,7 @@ class AuthController extends Controller
                 ...$user->toArray(),
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
-                'permission_names' => $user->getAllPermissions()->pluck('name')->values(),
+                'permission_names' => $user->allPermissionNames(),
             ],
         ]);
     }
@@ -365,7 +365,7 @@ class AuthController extends Controller
     private function withPermissionNames($user)
     {
         $user->load('roles', 'permissions');
-        $user->setAttribute('permission_names', $user->getAllPermissions()->pluck('name')->values());
+        $user->setAttribute('permission_names', $user->allPermissionNames());
 
         return $user;
     }

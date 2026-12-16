@@ -15,6 +15,8 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'acc_type' => $this->acc_type,
             'status' => $this->status,
+            'created_at' => $this->created_at,
+            'last_active' => $this->last_activation,
             'avatar' => $this->avatar_url,
             'parent_name' => $this->student?->parent_name,
             'role' => $this->acc_type,

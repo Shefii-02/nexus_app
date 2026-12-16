@@ -44,12 +44,16 @@ class UserController extends Controller
             'email'  => ['nullable', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone'  => ['nullable', 'string', 'max:20', 'unique:users,phone,' . $user->id],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ]);
 
         $update = collect($data)->only(['name', 'email', 'phone'])->all();
 
         if ($request->hasFile('avatar')) {
             $update['avatar'] = $media->upload($request->file('avatar'), $user->id, 'avatar')->id;
+        } elseif ($request->boolean('remove_avatar')) {
+            // back to the generated initials picture
+            $update['avatar'] = null;
         }
 
         $user->update($update);

@@ -3,7 +3,12 @@ import { toast } from 'react-toastify'
 import PageHeader from '../../components/PageHeader'
 import Button from '../../components/Button'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
-import { fetchProfile } from '../auth/authSlice'
+import { fetchProfile, logout } from '../auth/authSlice'
+import ThemeToggle from '../../theme/ThemeToggle'
+import PermissionMatrix from '../role/PermissionMatrix'
+import { usePermissions } from '../role/roleHooks'
+import { useRefreshPermissions } from '../../hooks/useRefreshPermissions'
+import { formatDateTime } from '../../utils/dateTime'
 import { profileService } from './profileService'
 import { getInitials } from '../conversations/utils'
 
@@ -30,6 +35,10 @@ const ProfilePage = () => {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [removeAvatar, setRemoveAvatar] = useState(false)
+  const [showPerms, setShowPerms] = useState(false)
+  const { data: allPermissions } = usePermissions()
+  const permissions = useRefreshPermissions()
   const [preview, setPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -48,11 +57,12 @@ const ProfilePage = () => {
   }, [user?.id, user?.name, user?.email, user?.phone])
 
   const dirty =
-    !!user && (name !== (user.name ?? '') || email !== (user.email ?? '') || phone !== (user.phone ?? '') || !!avatarFile)
+    !!user && (name !== (user.name ?? '') || email !== (user.email ?? '') || phone !== (user.phone ?? '') || !!avatarFile || removeAvatar)
 
   const pickAvatar = (file?: File | null) => {
     if (!file) return
     setAvatarFile(file)
+    setRemoveAvatar(false)
     setPreview(URL.createObjectURL(file))
   }
 
@@ -64,17 +74,30 @@ const ProfilePage = () => {
       form.append('email', email.trim())
       form.append('phone', phone.trim())
       if (avatarFile) form.append('avatar', avatarFile)
+      else if (removeAvatar) form.append('remove_avatar', '1')
 
       await profileService.update(form)
       await dispatch(fetchProfile())
       setAvatarFile(null)
       setPreview(null)
+      setRemoveAvatar(false)
       toast.success('Profile updated')
     } catch (e) {
       toast.error(errorOf(e, 'Could not update your profile'))
     } finally {
       setSaving(false)
     }
+  }
+
+  // put every field back to what is saved
+  const reset = () => {
+    setName(user?.name ?? '')
+    setEmail(user?.email ?? '')
+    setPhone(user?.phone ?? '')
+    setAvatarFile(null)
+    setPreview(null)
+    setRemoveAvatar(false)
+    if (fileRef.current) fileRef.current.value = ''
   }
 
   const changePassword = async () => {
@@ -93,7 +116,8 @@ const ProfilePage = () => {
 
   if (!user) return <div className="p-6">Loading...</div>
 
-  const avatar = preview ?? user.avatar
+  const avatar = removeAvatar ? null : preview ?? user.avatar
+  const permissionNames: string[] = user.permission_names ?? []
   const roles: string[] = Array.isArray(user.roles) ? user.roles : []
 
   return (
@@ -131,7 +155,13 @@ const ProfilePage = () => {
           <Button variant="outline" onClick={() => fileRef.current?.click()}>
             {avatarFile ? 'Change photo' : 'Upload photo'}
           </Button>
+          {!removeAvatar && (
+            <Button variant="outline" onClick={() => { setRemoveAvatar(true); setAvatarFile(null); setPreview(null) }}>
+              Remove photo
+            </Button>
+          )}
           {avatarFile && <span className="text-sm text-slate-500">{avatarFile.name}</span>}
+          {removeAvatar && <span className="text-sm text-amber-600">Photo will be removed when you save</span>}
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -150,18 +180,47 @@ const ProfilePage = () => {
         </div>
 
         <div className="flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            disabled={!dirty || saving}
-            onClick={() => {
-              setName(user.name ?? ''); setEmail(user.email ?? ''); setPhone(user.phone ?? '')
-              setAvatarFile(null); setPreview(null)
-            }}
-          >
-            Discard
+          <Button variant="secondary" disabled={!dirty || saving} onClick={reset}>
+            Reset
           </Button>
           <Button loading={saving} disabled={!dirty || !name.trim()} onClick={save}>Save changes</Button>
         </div>
+      </div>
+
+      {/* PERMISSIONS */}
+      <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">My role & permissions</h3>
+            <p className="text-sm text-slate-500">
+              {user.acc_type === 'admin'
+                ? 'Admins have every permission by default.'
+                : `${permissionNames.length} permission${permissionNames.length === 1 ? '' : 's'} from your role${roles.length > 1 ? 's' : ''}.`}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" loading={permissions.busy} onClick={() => permissions.refresh()}>↻ Refresh permissions</Button>
+            <Button variant="secondary" onClick={() => setShowPerms((v) => !v)}>{showPerms ? 'Hide details' : 'View details'}</Button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {roles.map((r) => (
+            <span key={r} className="rounded-full bg-slate-100 px-3 py-1 text-sm capitalize text-slate-700">{r}</span>
+          ))}
+          {roles.length === 0 && <span className="text-sm text-slate-400">No role assigned</span>}
+        </div>
+
+        {showPerms && allPermissions && <PermissionMatrix permissions={allPermissions} value={permissionNames} disabled />}
+      </div>
+
+      {/* APPEARANCE */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-6 shadow-sm">
+        <div>
+          <h3 className="text-lg font-semibold">Appearance</h3>
+          <p className="text-sm text-slate-500">Light, dark, or follow your device.</p>
+        </div>
+        <ThemeToggle />
       </div>
 
       {/* PASSWORD */}
@@ -182,6 +241,20 @@ const ProfilePage = () => {
           <Button loading={changing} disabled={!current || next.length < 8 || !confirm} onClick={changePassword}>
             Update password
           </Button>
+        </div>
+      </div>
+
+      {/* ACCOUNT */}
+      <div className="space-y-3 rounded-2xl bg-white p-6 shadow-sm">
+        <h3 className="text-lg font-semibold">Account</h3>
+        <div className="grid gap-x-8 text-sm md:grid-cols-2">
+          <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">Member since</span><span className="font-medium">{user.created_at ? formatDateTime(user.created_at) : '—'}</span></div>
+          <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">Last active</span><span className="font-medium">{user.last_active ? formatDateTime(user.last_active) : '—'}</span></div>
+          <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">Account type</span><span className="font-medium capitalize">{user.acc_type}</span></div>
+          <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">Status</span><span className="font-medium capitalize">{user.status ?? '—'}</span></div>
+        </div>
+        <div className="flex justify-end">
+          <Button variant="danger" onClick={() => dispatch(logout())}>Sign out</Button>
         </div>
       </div>
     </div>

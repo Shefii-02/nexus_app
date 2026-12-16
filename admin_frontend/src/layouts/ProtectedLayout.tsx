@@ -4,6 +4,7 @@ import { logout } from '../modules/auth/authSlice'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import { navSections } from './navigation'
+import ThemeToggle from '../theme/ThemeToggle'
 
 const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useAppDispatch()
@@ -23,7 +24,10 @@ const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
       {/* 📱 MOBILE HEADER */}
       <div className="lg:hidden fixed top-0 left-0 right-0 bg-white border-b p-4 flex justify-between z-30">
         <h1 className="font-semibold">Nexus Admin</h1>
-        <button onClick={() => setMenuOpen(true)}>Menu</button>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <button onClick={() => setMenuOpen(true)}>Menu</button>
+        </div>
       </div>
 
       {/* 📱 MOBILE MENU */}
@@ -53,12 +57,15 @@ const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
             </h2>
           </div>
 
+          <div className="flex items-center gap-3">
+          <ThemeToggle />
           <button
             onClick={() => dispatch(logout())}
             className="bg-black text-white px-4 py-2 rounded"
           >
             Logout
           </button>
+          </div>
         </div>
 
         {children}

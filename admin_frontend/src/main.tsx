@@ -5,6 +5,9 @@ import './index.css'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 import 'react-toastify/dist/ReactToastify.css'
 import App from './App.tsx'
+import { initTheme } from './theme/theme'
+
+initTheme()
 
 registerSW({
   immediate: true,

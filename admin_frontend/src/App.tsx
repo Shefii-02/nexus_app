@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from './store/hooks'
 import { fetchProfile, logout } from './modules/auth/authSlice'
 import NoNetworkPage from './components/NoNetworkPage'
 import ErrorBoundary from './components/ErrorBoundary'
+import { useTheme } from './theme/theme'
 import { PWAManager } from './components/PWAManager'
 
 const AppContent = () => {
@@ -34,6 +35,8 @@ const AppContent = () => {
     }
   }, [dispatch])
 
+  const { resolved } = useTheme()
+
   return (
     <>
       <BrowserRouter>
@@ -42,6 +45,7 @@ const AppContent = () => {
       <PWAManager />
       <NoNetworkPage />
       <ToastContainer
+        theme={resolved}
         position="top-right"
         autoClose={3000}
         hideProgressBar={false}

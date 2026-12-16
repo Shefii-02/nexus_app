@@ -2259,26 +2259,6 @@ button.ghost {
   --shadow-pop: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .chat-root {
-    --bg-base: #0b141a;
-    --bg-sidebar: #111b21;
-    --bg-chat: #0b141a;
-    --bg-bubble-me: #005c4b;
-    --bg-bubble-you: #202c33;
-    --bg-input: #2a3942;
-    --bg-header: #202c33;
-    --bg-hover: #2a3942;
-    --bg-active: #2a3942;
-    --bg-modal: #233138;
-    --text-primary: #e9edef;
-    --text-secondary: #8696a0;
-    --border: #2f3b43;
-    --accent-dim: rgba(0, 168, 132, 0.3);
-    --shadow-pop: 0 6px 20px rgba(0, 0, 0, 0.5);
-  }
-}
-
 .emoji-picker.floating,
 .msg-dropdown,
 .msg-actions {

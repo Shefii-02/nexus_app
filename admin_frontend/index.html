@@ -11,6 +11,19 @@
     <meta name="apple-mobile-web-app-title" content="Nexus Admin" />
     <meta name="theme-color" content="#0f172a" />
 
+    <script>
+      // apply the saved theme before first paint (no light/dark flash)
+      (function () {
+        try {
+          var m = localStorage.getItem('nexus-theme') || 'system';
+          var dark = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var r = document.documentElement;
+          r.dataset.theme = dark ? 'dark' : 'light';
+          if (dark) r.classList.add('dark');
+          r.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <title>Nexus Learning Admin</title>
   </head>
   <body>

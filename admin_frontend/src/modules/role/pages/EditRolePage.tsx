@@ -1,8 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
-import { useRole, useUpdateRole, usePermissions } from '../roleHooks'
-import DynamicForm from '../../../components/DynamicForm'
+import { useRole, useUpdateRole } from '../roleHooks'
 import PageHeader from '../../../components/PageHeader'
-import { roleFormConfig } from '../roleFormConfig'
+import RoleEditor from '../RoleEditor'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 
 const EditRolePage = () => {
@@ -10,53 +9,28 @@ const EditRolePage = () => {
   const roleId = Number(id)
 
   const navigate = useNavigate()
-
-  const { data } = useRole(roleId)
-  const { data: permissions } = usePermissions()
+  const { data, isLoading } = useRole(roleId)
   const updateRole = useUpdateRole()
 
-  if (!data || !permissions) return <div>Loading...</div>
-
-  const config = roleFormConfig.map((f) =>
-    f.name === 'permissions'
-      ? {
-          ...f,
-          options: permissions.map((p) => ({
-            label: p.label,
-            value: p.name,
-          })),
-        }
-      : f
-  )
-
-  const defaultValues = {
-    name: data.name,
-    permissions: data.permissions.map((p) => p.name), // 🔥 auto checked
-  }
-
-  const handleSubmit = async (formData: any) => {
-    return handleMutationWithToast({
-      action: () =>
-        updateRole.mutateAsync({
-          id: roleId,
-          payload: formData,
-        }),
-      loadingMessage: 'Updating role...',
-      successMessage: 'Role updated',
-      navigate,
-      redirect: '/roles',
-    })
-  }
+  if (isLoading || !data) return <div className="p-6">Loading...</div>
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Edit Role" onBack={() => navigate('/roles')} />
+      <PageHeader title={`Edit ${data.name}`} subtitle="Change what this role can do" onBack={() => navigate('/roles')} />
 
-      <DynamicForm
-        config={config}
-        defaultValues={defaultValues}
-        onSubmit={handleSubmit}
-        isEdit
+      <RoleEditor
+        initialName={data.name}
+        initialPermissions={data.permissions.map((p) => p.name)}
+        saving={updateRole.isPending}
+        onSubmit={(payload) =>
+          handleMutationWithToast({
+            action: () => updateRole.mutateAsync({ id: roleId, payload }),
+            loadingMessage: 'Updating role...',
+            successMessage: 'Role updated',
+            navigate,
+            redirect: '/roles',
+          })
+        }
       />
     </div>
   )

@@ -9,9 +9,11 @@ interface Props {
   onView: (id: number) => void
   onEdit: (id: number) => void
   onDelete: (id: number) => void
+  /** admins only: sign in as this staff member */
+  onLoginAs?: (staff: Staff) => void
 }
 
-const StaffTable = ({ staff, loading, onView, onEdit, onDelete }: Props) => {
+const StaffTable = ({ staff, loading, onView, onEdit, onDelete, onLoginAs }: Props) => {
   return (
     <div className="overflow-visible border rounded-xl bg-white">
       <table className="w-full text-sm">
@@ -60,6 +62,7 @@ const StaffTable = ({ staff, loading, onView, onEdit, onDelete }: Props) => {
                     items={[
                       { label: 'View', onClick: () => onView(s.id) },
                       { label: 'Edit', onClick: () => onEdit(s.id) },
+                      ...(onLoginAs ? [{ label: 'Login as this staff', onClick: () => onLoginAs(s) }] : []),
                       { label: 'Delete', danger: true, onClick: () => onDelete(s.id) },
                     ]}
                   />

@@ -7,6 +7,8 @@ import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 
 import StaffTable from '../components/StaffTable'
 import { useDeleteStaffMember, useStaffMembers } from '../staffHooks'
+import { useImpersonation } from '../useImpersonation'
+import type { Staff } from '../staffService'
 
 const StaffListPage = () => {
   const navigate = useNavigate()
@@ -17,6 +19,8 @@ const StaffListPage = () => {
 
   const [page, setPage] = useState(1)
   const [confirmId, setConfirmId] = useState<number | null>(null)
+  const [loginAs, setLoginAs] = useState<Staff | null>(null)
+  const impersonation = useImpersonation()
 
   const { data, isLoading, error } = useStaffMembers({ page, search, status })
   const deleteStaff = useDeleteStaffMember()
@@ -94,6 +98,21 @@ const StaffListPage = () => {
         onEdit={(id) => navigate(`/staff/${id}/edit`)}
         onView={(id) => navigate(`/staff/${id}`)}
         onDelete={(id) => setConfirmId(id)}
+        onLoginAs={user?.acc_type === 'admin' && !impersonation.active ? setLoginAs : undefined}
+      />
+
+      {/* LOGIN AS CONFIRM */}
+      <ConfirmModal
+        open={loginAs !== null}
+        title={`Login as ${loginAs?.user?.name ?? 'this staff member'}?`}
+        message="You will use the app exactly as this staff member, with their permissions, for up to 30 minutes. This is recorded. Use the bar at the top to return to your own account."
+        confirmText="Login as staff"
+        onCancel={() => setLoginAs(null)}
+        onConfirm={() => {
+          const target = loginAs
+          setLoginAs(null)
+          if (target) impersonation.start(target.id, target.user?.name ?? 'staff')
+        }}
       />
 
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
+import { usePermission } from '../hooks/usePermission'
 
 type NavChild = {
   label: string
@@ -27,6 +28,7 @@ interface Props {
 
 const Sidebar = ({ sections, user, onNavigate }: Props) => {
   const location = useLocation()
+  const { canOpen } = usePermission()
   const isActive = (path: string) => location.pathname === path
 
   // the group that holds the current page starts open; others start collapsed
@@ -36,9 +38,21 @@ const Sidebar = ({ sections, user, onNavigate }: Props) => {
       .find((i) => isGroup(i) && i.children.some((c) => c.path === location.pathname))?.label ?? null
   const [openGroup, setOpenGroup] = useState<string | null>(activeGroup)
 
+  // hide what the user's role has no permission for
+  const visible = sections
+    .map((section) => ({
+      ...section,
+      items: section.items
+        .map((item) =>
+          isGroup(item) ? { ...item, children: item.children.filter((c) => canOpen(c.path)) } : item
+        )
+        .filter((item) => (isGroup(item) ? item.children.length > 0 : canOpen(item.path))),
+    }))
+    .filter((section) => section.items.length > 0)
+
   return (
     <nav className="space-y-6">
-      {sections.map((section) => (
+      {visible.map((section) => (
         <div key={section.title}>
           <p className="mb-3 text-xs uppercase tracking-[0.24em] text-slate-400">
             {section.title}

@@ -57,6 +57,7 @@ import CreateAdmissionPage from '../modules/admissions/pages/CreateAdmissionPage
 import AdmissionListPage from '../modules/admissions/pages/AdmissionListPage'
 import ViewAdmissionPage from '../modules/admissions/pages/ViewAdmissionPage'
 import EditAdmissionPage from '../modules/admissions/pages/EditAdmissionPage'
+import ProfilePage from '../modules/profile/ProfilePage'
 import ReportsHomePage from '../modules/reports/ReportsHomePage'
 import ReportPage from '../modules/reports/ReportPage'
 import RenewalDuePage from '../modules/admission_renewal/pages/RenewalDuePage'
@@ -123,6 +124,7 @@ const AppRoutes = () => (
         <Route path="/admissions/:id/show" element={<ViewAdmissionPage />} />
         <Route path="/admissions/:id/edit" element={<EditAdmissionPage />} />
 
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/reports" element={<ReportsHomePage />} />
         <Route path="/reports/:key" element={<ReportPage />} />
         <Route path="/renewals/due" element={<RenewalDuePage />} />

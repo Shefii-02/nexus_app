@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useStaffMember, useUpdateStaffMember } from '../staffHooks'
 import DynamicForm from '../../../components/DynamicForm'
 import PageHeader from '../../../components/PageHeader'
-import { StaffFormConfig } from '../staffFormConfig'
+import { useStaffFormConfig } from '../useStaffRoleConfig'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 
 const EditStaffPage = () => {
@@ -12,6 +12,7 @@ const EditStaffPage = () => {
   const navigate = useNavigate()
   const { data, isLoading } = useStaffMember(staffId)
   const updateStaff = useUpdateStaffMember()
+  const config = useStaffFormConfig()
 
   const defaultValues = data
     ? {
@@ -22,6 +23,7 @@ const EditStaffPage = () => {
         designation: data.designation || '',
         address: data.address || '',
         status: data.status || 'active',
+        role: (data as any).role || 'staff',
       }
     : undefined
 
@@ -51,7 +53,7 @@ const EditStaffPage = () => {
         <div className="p-6 bg-white rounded">Loading...</div>
       ) : (
         <DynamicForm
-          config={StaffFormConfig}
+          config={config}
           defaultValues={defaultValues}
           onSubmit={handleSubmit}
           isEdit

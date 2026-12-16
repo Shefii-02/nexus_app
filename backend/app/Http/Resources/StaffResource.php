@@ -18,6 +18,7 @@ class StaffResource extends JsonResource
             'address' => $this->staff?->address,
             'status'  => $this->status ?? $this->status,
             'avatar' => $this->avatar_url,
+            'role' => $this->getRoleNames()->first() ?? 'staff',
             'permissions' => $this->permissions_map,
             'created_at'=> $this->created_at,
             'last_active'=> $this->last_activation,

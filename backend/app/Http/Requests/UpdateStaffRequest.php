@@ -35,6 +35,8 @@ class UpdateStaffRequest extends BaseRequest
                 'max:20',
                 Rule::unique('users', 'phone')->ignore($staff),
             ],
+            // staff accounts can hold any role except the built-in admin / student / teacher ones
+            'role' => ['nullable', 'string', \Illuminate\Validation\Rule::exists('roles', 'name')->where('guard_name', 'api'), \Illuminate\Validation\Rule::notIn(['admin', 'student', 'teacher'])],
             'department' => 'nullable|string|max:255',
             'designation' => 'nullable|string|max:255',
             // 'phone' => 'nullable|string|max:20|unique:users,phone,' . $this->route('staff'),

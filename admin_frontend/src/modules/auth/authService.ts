@@ -12,6 +12,10 @@ export interface UserProfile {
   role: 'admin' | 'Staff' | string
   acc_type: 'admin' | 'Staff' | string
   avatar : string
+  phone?: string
+  status?: string
+  roles?: string[]
+  permission_names?: string[]
   
 }
 

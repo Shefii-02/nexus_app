@@ -9,6 +9,7 @@ export interface Permission {
 export interface Role {
   id: number
   name: string
+  users_count?: number
   permissions: Permission[]
 }
 
@@ -19,10 +20,11 @@ export interface RoleFormPayload {
 
 export interface RoleListResponse {
   data: Role[]
+  pagination?: { total?: number; last_page?: number }
 }
 
 export const roleService = {
-  getAll: () => apiClient.get<RoleListResponse>('/roles'),
+  getAll: (params?: Record<string, unknown>) => apiClient.get<RoleListResponse>('/roles', { params }),
   getById: (id: number) => apiClient.get<{ data: Role }>(`/roles/${id}`),
 
   getPermissions: () =>

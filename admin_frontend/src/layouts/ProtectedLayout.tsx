@@ -3,14 +3,20 @@ import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { logout } from '../modules/auth/authSlice'
 import Sidebar from './Sidebar'
 import Header from './Header'
+import { Link, useLocation } from 'react-router-dom'
+import { usePermission } from '../hooks/usePermission'
 import { navSections } from './navigation'
 import ThemeToggle from '../theme/ThemeToggle'
+import { useImpersonation } from '../modules/staff/useImpersonation'
 
 const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const impersonation = useImpersonation()
+  const { pathname } = useLocation()
+  const { canOpen } = usePermission()
 
   return (
     <div className="min-h-screen flex bg-slate-50">
@@ -47,15 +53,30 @@ const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
       {/* 🧠 MAIN */}
       <main className="flex-1 h-screen p-6 lg:p-8 mt-16 lg:mt-0 overflow-auto">
 
+        {/* LOGIN-AS BANNER */}
+        {impersonation.active && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <span>
+              You are signed in as <strong>{impersonation.active.targetName}</strong> (from {impersonation.active.adminName}'s admin account).
+            </span>
+            <button onClick={impersonation.stop} className="rounded-lg bg-amber-600 px-3 py-1.5 text-white hover:bg-amber-700">
+              Exit and return to my account
+            </button>
+          </div>
+        )}
+
         {/* TOP BAR */}
         <div className="mb-6 flex justify-between items-center bg-white p-4 rounded-xl shadow-sm">
-          <div>
-            <p className="text-xs text-gray-500 uppercase">{user?.acc_type}</p>
-            <h2 className="text-lg font-semibold">
-              {/* Welcome back, */}
-               {user?.name}
-            </h2>
-          </div>
+          <Link to="/profile" className="flex items-center gap-3 hover:opacity-80" title="My profile">
+            {user?.avatar && <img src={user.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />}
+            <div>
+              <p className="text-xs text-gray-500 uppercase">{user?.acc_type}</p>
+              <h2 className="text-lg font-semibold">
+                {/* Welcome back, */}
+                {user?.name}
+              </h2>
+            </div>
+          </Link>
 
           <div className="flex items-center gap-3">
           <ThemeToggle />
@@ -68,7 +89,16 @@ const ProtectedLayout = ({ children }: { children: React.ReactNode }) => {
           </div>
         </div>
 
-        {children}
+        {user && !canOpen(pathname) ? (
+          <div className="mx-auto max-w-md rounded-2xl bg-white p-10 text-center shadow-sm">
+            <p className="text-5xl">🔒</p>
+            <h2 className="mt-3 text-lg font-semibold">You don't have access to this page</h2>
+            <p className="mt-1 text-sm text-slate-500">Your role doesn't include this permission. Ask an admin to update your role.</p>
+            <Link to="/" className="mt-4 inline-block rounded-xl bg-black px-4 py-2 text-sm text-white">Go to dashboard</Link>
+          </div>
+        ) : (
+          children
+        )}
       </main>
     </div>
   )

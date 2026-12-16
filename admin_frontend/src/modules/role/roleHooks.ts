@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { roleService } from './roleService'
 
-export const useRoles = () =>
+export const useRoles = (params?: Record<string, unknown>) =>
   useQuery({
-    queryKey: ['roles'],
-    queryFn: () => roleService.getAll().then((res) => res.data),
+    queryKey: ['roles', params],
+    queryFn: () => roleService.getAll(params).then((res) => res.data),
   })
 
 export const useRole = (id: number) =>

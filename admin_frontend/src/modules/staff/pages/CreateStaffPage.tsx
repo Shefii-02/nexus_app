@@ -4,11 +4,12 @@ import PageHeader from '../../../components/PageHeader'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
 import type { StaffFormPayload } from '../staffService'
 import { useCreateStaffMember } from '../staffHooks'
-import { StaffFormConfig } from '../staffFormConfig'
+import { useStaffFormConfig } from '../useStaffRoleConfig'
 
 const CreateStaffPage = () => {
   const navigate = useNavigate()
   const createStaff = useCreateStaffMember()
+  const config = useStaffFormConfig()
 
  const handleSubmit = async (data: StaffFormPayload) => {
   return handleMutationWithToast({
@@ -31,7 +32,7 @@ const CreateStaffPage = () => {
 
       {/* FORM */}
       <DynamicForm
-        config={StaffFormConfig}
+        config={config}
         defaultValues={{
           name: '',
           email: '',
@@ -41,6 +42,7 @@ const CreateStaffPage = () => {
           address: '',
           designation: '',
           status: 'active',
+          role: 'staff',
         }}
         onSubmit={handleSubmit}
       />

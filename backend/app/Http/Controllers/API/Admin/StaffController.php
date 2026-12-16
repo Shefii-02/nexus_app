@@ -306,6 +306,55 @@ class StaffController extends Controller
         }
     }
 
+    /**
+     * Admin signs in as a staff member without their password ("login as").
+     * - admins only, staff accounts only (never another admin), never nested
+     * - short-lived access token carrying an `impersonated_by` claim
+     * - no refresh token is issued, so the staff member's own sessions are untouched
+     */
+    public function impersonate(Request $request, int $id): JsonResponse
+    {
+        $admin = $request->user();
+
+        if ($admin->acc_type !== 'admin') {
+            return $this->errorResponse('Only admins can log in as a staff member', null, 403);
+        }
+
+        if (auth('api')->payload()->get('impersonated_by')) {
+            return $this->errorResponse('Exit the current staff session first', null, 403);
+        }
+
+        $target = \App\Models\User::where('id', $id)->where('acc_type', 'staff')->first();
+
+        if (!$target) {
+            return $this->errorResponse('Staff account not found', null, 404);
+        }
+
+        if ($target->id === $admin->id) {
+            return $this->errorResponse('You are already signed in as this account', null, 422);
+        }
+
+        $token = auth('api')
+            ->setTTL(30)
+            ->claims(['impersonated_by' => $admin->id, 'impersonated_by_name' => $admin->name])
+            ->login($target);
+
+        Log::warning('Admin impersonation started', [
+            'admin_id'  => $admin->id,
+            'staff_id'  => $target->id,
+            'ip'        => $request->ip(),
+        ]);
+
+        return response()->json([
+            'status'       => true,
+            'access_token' => $token,
+            'token_type'   => 'Bearer',
+            'expires_in'   => 30 * 60,
+            'user'         => new \App\Http\Resources\UserResource($target),
+            'impersonated_by' => ['id' => $admin->id, 'name' => $admin->name],
+        ]);
+    }
+
     public function permissionUpdate(Request $request, int $userId): JsonResponse
     {
         $validated = $request->validate([

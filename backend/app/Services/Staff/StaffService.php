@@ -42,10 +42,8 @@ class StaffService extends BaseService
                 $dto->toUserArray()
             );
 
-            // Ensure staff role
-            if (!$user->hasRole('staff')) {
-                $user->assignRole('staff');
-            }
+            // role chosen in the form (defaults to staff)
+            $user->syncRoles([$dto->role]);
 
             // Find existing staff record
             $staff = Staff::where('user_id', $user->id)->first();
@@ -75,7 +73,7 @@ class StaffService extends BaseService
             $dto->toUserArray()
         );
 
-        $user->assignRole('staff');
+        $user->assignRole($dto->role);
 
         return Staff::create(
             $dto->toStaffArray($user->id)
@@ -104,6 +102,11 @@ class StaffService extends BaseService
 
             if (!empty($userData)) {
                 $staff->update($userData);
+            }
+
+            // 🔹 1b. Role (only changed when the form sent one)
+            if ($dto->roleSent) {
+                $staff->syncRoles([$dto->role]);
             }
 
             // 🔹 2. Update STAFF TABLE

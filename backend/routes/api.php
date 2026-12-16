@@ -95,6 +95,8 @@ Route::middleware(['auth:api'])->group(function () {
 
 
     Route::get('/profile', [UserController::class, 'show']);
+    Route::post('/me/profile', [UserController::class, 'updateOwnProfile']);
+    Route::post('/me/password', [UserController::class, 'changeOwnPassword']);
 
     Route::post('/settings/account/delete', [UserController::class, 'destroyAccount']);
 
@@ -181,6 +183,7 @@ Route::middleware(['auth:api'])->group(function () {
     // Staff Management
 
     Route::put('staffs/{id}/permission-update', [StaffController::class, 'permissionUpdate']);
+    Route::post('staff/{id}/impersonate', [StaffController::class, 'impersonate'])->whereNumber('id');
     Route::apiResource('staff', StaffController::class);
 
     Route::apiResource('roles', RoleController::class);

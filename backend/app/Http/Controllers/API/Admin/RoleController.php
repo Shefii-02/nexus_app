@@ -20,14 +20,14 @@ class RoleController extends Controller
         $page = request()->query('page', 1);
         $perPage = request()->query('per_page', 15);
 
-        $roles = Role::with('permissions')->paginate($perPage, ['*'], 'page', $page);
+        $roles = Role::with('permissions')->withCount('users')->orderBy('id')->paginate($perPage, ['*'], 'page', $page);
 
         return $this->paginatedResponse(RoleResource::collection($roles), 'Roles retrieved successfully');
     }
 
     public function show(int $role): JsonResponse
     {
-        $roleData = Role::with('permissions')->find($role);
+        $roleData = Role::with('permissions')->withCount('users')->find($role);
 
         if (!$roleData) {
             return $this->errorResponse('Role not found', null, 404);

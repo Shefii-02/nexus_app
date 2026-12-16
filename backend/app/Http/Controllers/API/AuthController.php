@@ -295,7 +295,7 @@ class AuthController extends Controller
     {
         return response()->json([
             'status' => true,
-            'user' => auth('api')->user()->load('roles', 'permissions')
+            'user' => $this->withPermissionNames(auth('api')->user())
         ]);
     }
 
@@ -356,8 +356,18 @@ class AuthController extends Controller
                 ...$user->toArray(),
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
+                'permission_names' => $user->getAllPermissions()->pluck('name')->values(),
             ],
         ]);
+    }
+
+    /** user with roles, plus every permission name they hold through their roles (for the admin panel menus) */
+    private function withPermissionNames($user)
+    {
+        $user->load('roles', 'permissions');
+        $user->setAttribute('permission_names', $user->getAllPermissions()->pluck('name')->values());
+
+        return $user;
     }
 
 
@@ -377,7 +387,7 @@ class AuthController extends Controller
             'refresh_token' => $refreshToken,
             'token_type' => 'bearer',
             'expires_in' => $auth->factory()->getTTL() * 60,
-            'user' => $auth->user()->load('roles', 'permissions')
+            'user' => $this->withPermissionNames($auth->user())
         ]);
     }
 

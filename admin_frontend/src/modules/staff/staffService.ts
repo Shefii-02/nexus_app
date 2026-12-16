@@ -49,6 +49,9 @@ export const staffService = {
   create: (payload: StaffFormPayload) =>
     apiClient.post<Staff>('/staff', payload),
 
+  impersonate: (id: number) =>
+    apiClient.post<{ access_token: string; expires_in: number; user: any }>(`/staff/${id}/impersonate`),
+
   update: (id: number, payload: StaffFormPayload) =>
     apiClient.put<Staff>(`/staff/${id}`, payload),
 

@@ -14,6 +14,8 @@ class StaffDTO
         public string $address,
         public string $acc_type = 'staff',
         public string $status = 'active',
+        public string $role = 'staff',
+        public bool $roleSent = false,
     ) {}
 
     public static function fromArray(array $data): self
@@ -30,6 +32,8 @@ class StaffDTO
             // $data['acc_type'] ??
             acc_type:  'staff',
             status: $data['status'] ?? 'active',
+            role: !empty($data['role']) ? $data['role'] : 'staff',
+            roleSent: !empty($data['role']),
         );
     }
     public function toUserArray(): array

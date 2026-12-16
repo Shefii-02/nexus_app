@@ -25,3 +25,27 @@ export const clearAllTokens = () => {
   clearToken()
   clearRefreshToken()
 }
+
+
+// ── "Login as staff" (admin impersonation) ─────────────────────────────────
+const IMPERSONATOR_KEY = 'nexus_admin_impersonator'
+
+export interface ImpersonatorSession {
+  token: string
+  refreshToken: string | null
+  adminName: string
+  targetName: string
+}
+
+export const getImpersonator = (): ImpersonatorSession | null => {
+  try {
+    const raw = localStorage.getItem(IMPERSONATOR_KEY)
+    return raw ? (JSON.parse(raw) as ImpersonatorSession) : null
+  } catch {
+    return null
+  }
+}
+
+export const setImpersonator = (s: ImpersonatorSession) => localStorage.setItem(IMPERSONATOR_KEY, JSON.stringify(s))
+
+export const clearImpersonator = () => localStorage.removeItem(IMPERSONATOR_KEY)

@@ -1,53 +1,68 @@
-import { useNavigate, useParams } from 'react-router-dom'
-import { useRole, useDeleteRole } from '../roleHooks'
-import PageHeader from '../../../components/PageHeader'
-import ConfirmModal from '../../../components/ConfirmModal'
 import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useDeleteRole, usePermissions, useRole } from '../roleHooks'
+import PageHeader from '../../../components/PageHeader'
+import Button from '../../../components/Button'
+import ConfirmModal from '../../../components/ConfirmModal'
+import PermissionMatrix from '../PermissionMatrix'
 import { handleMutationWithToast } from '../../../utils/handleMutationWithToast'
+
+const BUILT_IN = ['admin', 'staff', 'teacher', 'student']
 
 const RoleViewPage = () => {
   const { id } = useParams()
   const roleId = Number(id)
-
   const navigate = useNavigate()
-  const { data } = useRole(roleId)
-  const deleteRole = useDeleteRole()
 
+  const { data, isLoading } = useRole(roleId)
+  const { data: all } = usePermissions()
+  const deleteRole = useDeleteRole()
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  if (!data) return <div>Loading...</div>
+  if (isLoading || !data) return <div className="p-6">Loading...</div>
+
+  const have = data.permissions.map((p) => p.name)
+  const builtIn = BUILT_IN.includes(data.name)
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={data.name}
+        subtitle="Role permissions"
         onBack={() => navigate('/roles')}
         actions={
           <>
-            <button onClick={() => navigate(`/roles/${roleId}/edit`)}>
-              Edit
-            </button>
-            <button onClick={() => setConfirmOpen(true)}>Delete</button>
+            <Button variant="secondary" onClick={() => navigate(`/roles/${roleId}/edit`)}>Edit</Button>
+            {!builtIn && <Button variant="danger" onClick={() => setConfirmOpen(true)}>Delete</Button>}
           </>
         }
       />
 
-      <div className="bg-white p-6 rounded">
-        <h3 className="font-semibold mb-2">Permissions</h3>
-
-        <div className="grid grid-cols-2 gap-2">
-          {data.permissions.map((p) => (
-            <div key={p.id} className="text-sm bg-gray-100 px-2 py-1 rounded">
-              {p.label}
-            </div>
-          ))}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="rounded-xl bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">Permissions</p>
+          <p className="mt-1 text-xl font-semibold">{have.length}<span className="text-sm font-normal text-slate-400"> / {all?.length ?? '—'}</span></p>
+        </div>
+        <div className="rounded-xl bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">People with this role</p>
+          <p className="mt-1 text-xl font-semibold">{data.users_count ?? 0}</p>
+        </div>
+        <div className="rounded-xl bg-white p-4 shadow-sm">
+          <p className="text-xs text-slate-500">Type</p>
+          <p className="mt-1 text-xl font-semibold">{builtIn ? 'Built-in' : 'Custom'}</p>
         </div>
       </div>
+
+      {data.name === 'admin' && (
+        <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Admin accounts can always open every page, whatever is ticked here.</p>
+      )}
+
+      <PermissionMatrix permissions={all ?? data.permissions} value={have} disabled />
 
       <ConfirmModal
         open={confirmOpen}
         title="Delete Role?"
-        message="This cannot be undone"
+        message={(data.users_count ?? 0) > 0 ? `${data.users_count} people have this role and will lose its permissions.` : 'This cannot be undone'}
         confirmText="Delete"
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() =>

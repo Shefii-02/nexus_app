@@ -12,6 +12,9 @@ use App\Models\UserPlatform;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use App\Services\Media\MediaService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -30,6 +33,56 @@ class UserController extends Controller
     }
 
 
+
+    /** the logged-in user edits their own details (never role, status or permissions) */
+    public function updateOwnProfile(Request $request, MediaService $media): JsonResponse
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'name'   => ['required', 'string', 'max:255'],
+            'email'  => ['nullable', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'phone'  => ['nullable', 'string', 'max:20', 'unique:users,phone,' . $user->id],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $update = collect($data)->only(['name', 'email', 'phone'])->all();
+
+        if ($request->hasFile('avatar')) {
+            $update['avatar'] = $media->upload($request->file('avatar'), $user->id, 'avatar')->id;
+        }
+
+        $user->update($update);
+
+        return $this->successResponse(
+            UserResource::make($user->fresh()),
+            'Profile updated successfully'
+        );
+    }
+
+    public function changeOwnPassword(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        // an admin "logged in as" this user must not be able to change their password
+        if (auth('api')->payload()->get('impersonated_by')) {
+            return $this->errorResponse('Not allowed while signed in as another user', null, 403);
+        }
+
+        $request->validate([
+            'current_password' => ['required', 'string'],
+            'password'         => ['required', 'confirmed', Password::min(8)],
+        ]);
+
+        if (!Hash::check($request->current_password, $user->password)) {
+            return $this->errorResponse('Current password is incorrect', ['current_password' => ['Current password is incorrect']], 422);
+        }
+
+        // the model's "hashed" cast hashes it
+        $user->update(['password' => $request->password]);
+
+        return $this->successResponse(null, 'Password changed successfully');
+    }
 
     public function allUsers(Request $request): JsonResponse
     {

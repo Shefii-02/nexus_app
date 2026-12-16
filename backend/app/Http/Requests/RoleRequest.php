@@ -26,7 +26,7 @@ class RoleRequest extends BaseRequest
                 'max:255',
                 Rule::unique('roles', 'name')->ignore($roleId),
             ],
-            'permissions' => ['required', 'array'],
+            'permissions' => ['present', 'array'],
             'permissions.*' => ['string', 'exists:permissions,name'],
         ];
     }

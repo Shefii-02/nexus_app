@@ -37,6 +37,7 @@ class StudentRepository extends BaseRepository implements StudentRepositoryInter
     protected function applyFilters($query, array $filters)
     {
         $query->with('student')
+            ->withCount(['admissions as enrolled_count' => fn ($q) => $q->where('status', 'active')])
             ->where('acc_type', 'student');
 
         // Status Filter

@@ -8,6 +8,7 @@ export interface Student {
   guardian_name: string
   guardian_phone: string
   status: string
+  enrolled_count?: number
   
   user: {
     id: number

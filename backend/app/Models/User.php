@@ -87,6 +87,11 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasMany(Course::class, 'teacher_id', 'id');
     }
 
+    public function admissions(): HasMany
+    {
+        return $this->hasMany(Admission::class, 'student_id', 'id');
+    }
+
     public function courseClasses(): HasMany
     {
         return $this->hasMany(CourseClass::class, 'teacher_id', 'id');

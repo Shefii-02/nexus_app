@@ -18,6 +18,7 @@ class StudentResource extends JsonResource
             'guardian_phone' => $this->student?->guardian_phone,
             'name' => $this->name,
             'email' => $this->email,
+            'enrolled_count' => (int) ($this->enrolled_count ?? 0),
             'avatar' => $this->avatar_url,
             'status'  => $this->status ?? $this->student->status,
 
